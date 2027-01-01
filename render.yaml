@@ -1,0 +1,6 @@
+services:
+  - type: web
+    name: dom-iz-konteynerov
+    runtime: static
+    buildCommand: ""
+    staticPublishPath: .

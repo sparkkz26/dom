@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8"><title>Участок в 3D</title>
+<meta name="claude:search" content="Объёмная модель участка 5 соток с двумя 45-футовыми контейнерами. Сцену можно вращать и приближать, смотреть сверху, от въезда и сзади, двигать солнце по часам и сезонам, включать размеры, высоты над землёй, планировку комнат, каркас пола с опорами, трассы сетей и будущую крышу. 3D-план участка, схема посадки дома, инсоляция.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--ink:#1d2420;--paper:#fbfaf5;--acc:#c2410c}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:#a9c6de;color:var(--ink);font:16px/1.4 "Golos Text",system-ui,sans-serif;overflow:hidden;display:flex;flex-direction:column}
+#v{position:relative;flex:1;overflow:hidden;touch-action:none}
+canvas{display:block;position:absolute;inset:0;outline-offset:-3px}
+h1{position:absolute;left:16px;top:10px;margin:0;font-size:clamp(24px,6vw,36px);line-height:1.05;font-weight:800;pointer-events:none;text-shadow:0 0 12px #fff9}
+.l{position:absolute;left:0;top:0;white-space:nowrap;pointer-events:none;font-size:13px;font-weight:600;line-height:1.2;padding:3px 7px;border-radius:5px;background:var(--paper);will-change:transform}
+.l[hidden]{display:none}.l.d{background:#b3261e;color:#fff}.l.h{background:var(--acc);color:#fff;font-size:14px}
+#msg{position:absolute;inset:0;display:grid;place-content:center;text-align:center;padding:24px;font-weight:600}
+#p{background:var(--paper);padding:10px max(16px,env(safe-area-inset-right,0px)) 12px max(16px,env(safe-area-inset-left,0px));display:grid;gap:8px}
+.r{display:flex;gap:6px;flex-wrap:wrap}
+button{flex:1 1 auto;min-height:44px;padding:0 10px;border:0;border-radius:8px;background:#e7e4d8;color:var(--ink);font:600 15px "Golos Text",system-ui,sans-serif;cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:#fff}
+button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+label{display:flex;gap:12px;align-items:center;font-size:15px;font-weight:600}
+label span{flex:none;width:7.4em;font-variant-numeric:tabular-nums}
+input{flex:1;height:44px;accent-color:var(--acc)}
+small{font-size:13px;line-height:1.35;color:#4c564f}
+@media(min-width:900px){#p{grid-template-columns:1fr 1fr;align-items:center;column-gap:28px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body>
+<div id="v"><h1>Участок в 3D</h1><div id="msg">Загружаю модель…</div></div>
+<div id="p">
+<div class="r" id="cam" role="group" aria-label="Вид"></div>
+<div class="r" id="tog" role="group" aria-label="Слои"></div>
+<div class="r" id="day" role="group" aria-label="Дата"></div>
+<label for="t"><span id="clock">15:24</span><input id="t" type="range" min="5" max="21.5" step="0.1" value="15.4" aria-label="Время суток"></label>
+<small id="note"></small>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i), v=$('v');
+const start=saved=>{
+if(!window.THREE||!THREE.OrbitControls){$('msg').textContent='Не загрузилась библиотека 3D. Обновите страницу.';return}
+let R;try{R=new THREE.WebGLRenderer({antialias:true})}catch(e){$('msg').textContent='Этот браузер не показывает 3D. Откройте страницу в Safari или Chrome.';return}
+const S=Object.assign({t:15.4,day:1,dims:false,plan:false,heights:false,floor:false,nets:false,future:false,fence:true},saved||{});
+/* План: x вправо, y от въезда вглубь, метры. Мир: X=x-9, Z=y-15 */
+const L=13.72,W=2.44,H=2.9,x0=4.373,x1=x0+W,x2=x1+4.2,x3=x2+W,y0=7,y1=y0+L;
+const g=(x,y)=>.25*(x*19.112+y*30.047)/1268.1;           // уклон 25 см по диагонали
+const B=g(x3,y1)+.40;                                      // задний наружный угол левого блока: 40 см от земли, контейнеры в уровень
+const Lp=g(17.16,8.1)+.008; // верх брусчатки: по самой высокой точке земли перед домом
+const P=(x,y,h=0)=>new THREE.Vector3(x-9,h,y-15), G=(x,y,h=0)=>P(x,y,g(x,y)+h);
+const C=[[0,0],[16.62,0],[19.112,30.047],[2.253,29.835]];
+const sc=new THREE.Scene(), cam=new THREE.PerspectiveCamera(45,1,.3,1500);
+R.setPixelRatio(Math.min(devicePixelRatio,2));R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
+v.prepend(R.domElement);R.domElement.tabIndex=0;R.domElement.setAttribute('role','img');R.domElement.setAttribute('aria-label','Объёмная модель участка с двумя контейнерами');
+const M=(c,o={})=>new THREE.MeshLambertMaterial({color:c,...o});
+const add=(geo,m,p,par=sc,cast=true)=>{const a=new THREE.Mesh(geo,m);if(p)a.position.copy(p);a.castShadow=cast;a.receiveShadow=true;par.add(a);return a};
+const box=(w,h,d,m,p,par,cast)=>add(new THREE.BoxGeometry(w,h,d),m,p,par,cast);
+const poly=(pts,m,up,par=sc)=>{const q=new THREE.BufferGeometry(),a=[];for(let i=1;i<pts.length-1;i++)for(const k of[0,i+1,i]){const p=G(pts[k][0],pts[k][1],up);a.push(p.x,p.y,p.z)}
+ q.setAttribute('position',new THREE.Float32BufferAttribute(a,3));q.computeVertexNormals();return add(q,m,null,par,false)};
+const bar=(a,b,r,m,par=sc,seg=8)=>{const d=b.clone().sub(a),k=add(new THREE.CylinderGeometry(r,r,d.length(),seg),m,a.clone().add(b).multiplyScalar(.5),par);k.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());return k};
+/* Земля, дорога, щебень */
+const D=THREE.DoubleSide;
+poly([[-160,-160],[180,-160],[180,190],[-160,190]],M('#a39a72',{side:D}),-.03);
+poly(C,M('#8d9a5e',{side:D}),0);
+poly([[-160,-8.5],[180,-8.5],[180,-.9],[-160,-.9]],M('#8f8b84',{side:D}),.01);
+poly([[x0-.7,y0-.7],[x3+.7,y0-.7],[x3+.7,y1+.7],[x0-.7,y1+.7]],M('#bdbab2',{side:D}),.008);
+for(let i=0;i<4;i++){const a=C[i],b=C[(i+1)%4];bar(G(a[0],a[1],.06),G(b[0],b[1],.06),.06,M('#2f5d3a'))}
+/* Горы на юге */
+{const a=[],s=[];for(let i=0;i<46;i++){const f=k=>{const z=(118+k*2.9-44)*Math.PI/180,h=46+26*Math.sin(k*1.7)+16*Math.sin(k*.63+1)+9*Math.sin(k*3.9);return[Math.sin(z)*620,h,-Math.cos(z)*620]};
+ const p=f(i),q=f(i+1);a.push(p[0],-6,p[2],q[0],-6,q[2],p[0],p[1],p[2],q[0],-6,q[2],q[0],q[1],q[2],p[0],p[1],p[2]);
+ s.push(p[0]*.995,p[1]*.6,p[2]*.995,q[0]*.995,q[1]*.6,q[2]*.995,p[0]*.995,p[1]+1,p[2]*.995,q[0]*.995,q[1]*.6,q[2]*.995,q[0]*.995,q[1]+1,q[2]*.995,p[0]*.995,p[1]+1,p[2]*.995)}
+ for(const[k,c]of[[a,'#7389a0'],[s,'#e9eff5']]){const q=new THREE.BufferGeometry();q.setAttribute('position',new THREE.Float32BufferAttribute(k,3));sc.add(new THREE.Mesh(q,new THREE.MeshBasicMaterial({color:c,side:D,fog:false})))}}
+/* Контейнер: гофра, рама, усиленные стойки на 40 футах */
+const shell=[];
+const cont=(x,tint)=>{const o=new THREE.Group();o.position.copy(P(x,y0,B));sc.add(o);
+ const w=M(tint),f=M('#d9dcda');shell.push(w,f);const s=new THREE.Shape(),e=.05,pts=[],dep=.036,st=.28;
+ const run=(ax,ay,bx,by,nx,ny)=>{const len=Math.hypot(bx-ax,by-ay),n=Math.round(len/st),ux=(bx-ax)/len,uy=(by-ay)/len,q=len/n;
+  for(let i=0;i<n;i++)for(const[t,d]of[[.05,0],[.3,0],[.5,1],[.8,1]])pts.push([ax+ux*(i+t)*q-nx*d*dep,ay+uy*(i+t)*q-ny*d*dep])};
+ run(e,e,W-e,e,0,-1);run(W-e,e,W-e,L-e,1,0);run(W-e,L-e,e,L-e,0,1);run(e,L-e,e,e,-1,0);
+ pts.forEach((p,i)=>s[i?'lineTo':'moveTo'](p[0],-p[1]));
+ const q=new THREE.ExtrudeGeometry(s,{depth:H-.24,bevelEnabled:false});q.rotateX(-Math.PI/2);add(q,w,new THREE.Vector3(0,.14,0),o);
+ for(const X of[.08,W-.08]){for(const Y of[.08,L-.08])box(.17,H,.17,f,new THREE.Vector3(X,H/2,Y),o);
+  for(const Y of[.76,L-.76])box(.13,H,.18,f,new THREE.Vector3(X,H/2,Y),o);
+  for(const h of[.08,H-.05])box(.1,h<1?.16:.1,L,f,new THREE.Vector3(X,h,L/2),o)}
+ for(const Y of[.06,L-.06])for(const h of[.08,H-.05])box(W,h<1?.16:.1,.1,f,new THREE.Vector3(W/2,h,Y),o);
+ for(const X of[x+.2,x+W-.2])for(const Y of[y0+.76,y1-.76]){const b=g(X,Y);box(.4,B-b,.4,M('#8b8e8d'),P(X,Y,(B+b)/2))}};
+cont(x0,'#fff3e6');cont(x2,'#f4f6f5');
+/* Газовая труба, стойка со щитом, колодцы */
+const gas=M('#e6b800'),dk=M('#2b2b2b');bar(G(-40,-.06,3),G(60,-.06,3),.06,gas); // опора у стойки со счётчиком: 40 см в свету; шаг опор 6,4 м по фото
+for(const X of[-8.6,-2.2,4.2,10.6,17,23.4])bar(G(X,-.06),G(X,-.06,3),.05,M('#8a9096'));
+bar(G(10.8,.45),G(10.8,.45,6),.06,dk);box(.42,.6,.24,M('#eef0ee'),G(10.8,.63,1.5));box(.6,.25,.31,M('#9a9c98'),G(10.8,.545,.1));
+add(new THREE.CylinderGeometry(.65,.65,.2,24),M('#c79a5b'),P(15.14,1.82,Lp-.07));
+add(new THREE.CylinderGeometry(.42,.42,.06,24),M('#4b3a2c'),G(8.31,-5,.05));
+/* Машина для масштаба */
+const car=new THREE.Group();{const c=car;c.position.copy(P(2.6,3.6,Lp));c.rotation.y=-.06;sc.add(c);const r=M('#a4262c'),w=M('#2a333b');
+ box(1.75,.62,4.1,r,new THREE.Vector3(0,.6,0),c);const s=new THREE.Shape([[-1.25,0],[1.35,0],[.75,.6],[-.85,.6]].map(p=>new THREE.Vector2(...p)));const q=new THREE.ExtrudeGeometry(s,{depth:1.5,bevelEnabled:false});q.rotateY(Math.PI/2);add(q,w,new THREE.Vector3(-.75,.9,.1),c);
+ for(const X of[-.8,.8])for(const Z of[-1.3,1.3]){const k=add(new THREE.CylinderGeometry(.33,.33,.2,18),dk,new THREE.Vector3(X,.33,Z),c);k.rotation.z=Math.PI/2}}
+/* Сети */
+const nets=new THREE.Group();sc.add(nets);
+const line=(a,c)=>{const m=new THREE.MeshBasicMaterial({color:c});for(let i=0;i<a.length-1;i++){bar(G(...a[i],.14),G(...a[i+1],.14),.09,m,nets).castShadow=false;const s=add(new THREE.SphereGeometry(.09,10,8),m,G(...a[i+1],.14),nets,false)}};
+line([[15.14,1.82],[6.1,6.55],[6.1,7.1]],'#1769c2');line([[15.14,1.82],[15.35,18.2],[x3-.1,18.2]],'#1769c2');line([[x0+.5,y0+1.8],[x0+.5,y0],[8.31,-5]],'#7a4a21');line([[x2+.1,17.5],[7.9,17.5],[7.9,7],[6.0,3.08]],'#7a4a21');line([[10.8,.45],[5.55,6.85],[5.55,7.1]],'#c2185b');line([[10.8,.45],[12,6.85],[12,7.1]],'#c2185b');
+/* Потом: фермы 10 м, крыша, середина, забор, ворота */
+const fut=new THREE.Group();sc.add(fut);
+{const top=B+H,mid=(x0+x3)/2,rise=3.44,st=M('#c99a5c'),zs=[...Array(12).keys()].map(i=>y0+i*1.1+.025);zs.push(y0+13.675);const noTie=[0,1,4,6];
+ // балка сечением t x h в плоскости фермы; k поперёк от конька, h от верха контейнеров
+ const bm=(y,k1,h1,k2,h2,w=.14,t=.05)=>{const e=box(Math.hypot(k2-k1,h2-h1),w,t,st,P(mid+(k1+k2)/2,y,top+(h1+h2)/2),fut);e.rotation.z=Math.atan2(h2-h1,k2-k1)};
+ const sl=k=>rise-(rise-.14)*Math.abs(k)/5;
+ zs.forEach((y,i)=>{if(noTie.includes(i)){bm(y,-5,.07,-2,.07);bm(y,2,.07,5,.07)}else bm(y,-5,.07,5,.07);
+  for(const s of[-1,1]){bm(y,s*4.95,.1,0,rise-.085);bm(y,s*2.07,.14,s*2.07,sl(2.07)-.12);bm(y,s*2.25,.14,s*3,sl(3)-.12,.1)}
+  for(const o of[-.05,.05])bm(y+o,-1.53,2.505,1.53,2.505,.13)});
+ const roof=M('#8a3b2e',{side:D,transparent:true,opacity:.62}),rf=new THREE.Group();fut.add(rf);fut.userData.roof=rf;
+ for(const s of[-1,1]){const q=new THREE.BufferGeometry(),e=[P(mid,y0-.4,top+rise+.04),P(mid,y1+.4,top+rise+.04),P(mid+s*5,y1+.4,top+.18),P(mid+s*5,y0-.4,top+.18)],k=[];for(const i of[0,1,2,0,2,3])k.push(e[i].x,e[i].y,e[i].z);q.setAttribute('position',new THREE.Float32BufferAttribute(k,3));q.computeVertexNormals();add(q,roof,null,rf)}
+ box(4.2,.2,L-.81,M('#c9a56b'),P((x1+x2)/2,y0+.81+(L-.81)/2,B+.1),fut);
+ // мансарда: пол от 7,7 м до заднего торца, балкон над террасой 11,2-13,7 м, глухое ограждение 0,6 м
+ const ln=M('#e9dcc3',{side:D}),fw=M('#b98a55');box(4,.04,6,fw,P(mid,y0+10.7,top+.16),fut);box(4,.6,.06,M('#d9c3a0'),P(mid,y0+13.67,top+.44),fut);box(4.1,.05,.12,st,P(mid,y0+13.67,top+.765),fut);
+ const lin=(d1,d2,g2)=>{const l=d2-d1,Y=y0+(d1+d2)/2;for(const s of[-1,1]){box(.03,1.81,l,ln,P(mid+s*1.985,Y,top+1.045),g2);const e=box(Math.hypot(.73,.49),.03,l,ln,P(mid+s*1.635,Y,top+2.195),g2);e.rotation.z=-s*Math.atan2(.49,.73)}box(2.54,.03,l,ln,P(mid,Y,top+2.44),g2)};
+ lin(0,2,fut);lin(11.2,13.62,fut);lin(7.75,11,rf);}
+/* Забор 2,5 м: спереди и по 8 м по бокам сплиттерный блок, дальше альпийская плетёнка; откатные ворота 4 м, калитка справа от них, если смотреть с улицы */
+const fen=new THREE.Group();sc.add(fen);
+{const cv=document.createElement('canvas');cv.width=256;cv.height=128;const c=cv.getContext('2d');c.fillStyle='#8f8d86';c.fillRect(0,0,256,128);
+ for(const[r,o]of[[0,0],[1,-64]])for(let i=0;i<3;i++){const X=o+i*128,k=[0,7,-5,4][(r*2+(i%2))];c.fillStyle=`rgb(${184+k},${181+k},${172+k})`;c.fillRect(X+2,r*64+2,124,60);
+  for(let n=0;n<150;n++){const a=(n*37+(i%2)*13+r*29)%122,b=(n*53+r*17)%58,q=(n*7)%3;c.fillStyle=q?'rgba(90,88,82,.16)':'rgba(255,255,255,.2)';c.fillRect(X+3+a,r*64+3+b,3+n%4,2+n%3)}}
+ const tx=new THREE.CanvasTexture(cv);tx.wrapS=tx.wrapT=THREE.RepeatWrapping;tx.anisotropy=8;
+ const bl=M('#ffffff',{map:tx}),cap=M('#77756f'),mt=M('#30383c'),mt2=M('#3f494e'),sm=M('#c4c9cb');
+ // верх ленты по уровню T: у самой высокой точки 5 см над землёй, у нижнего угла 16 см; на ней 12 рядов блока без столбов (армированы пустоты)
+ const E=[[0.14, 0.13], [16.5, 0.13], [18.971, 29.915], [2.374, 29.707]],T=g(17.16,8.1)+.05,run=(A,Q,t0,t1)=>{const L0=Math.hypot(Q[0]-A[0],Q[1]-A[1]),ux=(Q[0]-A[0])/L0,uy=(Q[1]-A[1])/L0,ry=-Math.atan2(uy,ux),l=t1-t0,m=(t0+t1)/2,x=A[0]+ux*m,y=A[1]+uy*m,q=new THREE.BoxGeometry(l,2.4,.2),u=q.attributes.uv;
+  for(let f=0;f<6;f++)for(let i=f*4;i<f*4+4;i++)u.setXY(i,u.getX(i)*(f<2?.2:l)/.8,(f==2||f==3)?0:u.getY(i)*6);
+  add(q,bl,P(x,y,T+1.2),fen).rotation.y=ry;box(l,T+.3,.3,cap,P(x,y,(T-.3)/2),fen).rotation.y=ry;box(l+.04,.02,.25,cap,P(x,y,T+2.41),fen).rotation.y=ry};
+ const on=(A,Q,t)=>{const l=Math.hypot(Q[0]-A[0],Q[1]-A[1]);return[A[0]+(Q[0]-A[0])*t/l,A[1]+(Q[1]-A[1])*t/l]},f0=[0,.13],f1=[16.62,.13];
+ run(f0,f1,E[0][0]-.1,4.6);run(f0,f1,5.6,6);run(f0,f1,10,E[1][0]+.1);run(E[0],E[3],.1,8);run(E[1],E[2],.1,8);
+ // двор перед домом до ленты забора и на 8 м вдоль боковых стен; у ворот и калитки пандус с дороги
+ {const cv=document.createElement('canvas');cv.width=cv.height=512;const c=cv.getContext('2d');c.fillStyle='#5f5d59';c.fillRect(0,0,512,512);const K=['#94918b','#a19e97','#888580','#9a9690','#7d7a76'];
+  for(let r=0;r<16;r++)for(let i=-1;i<8;i++){c.fillStyle=K[(r*7+i*3+((r*i)%4)+20)%5];c.fillRect(i*64+(r%2)*32+1.5,r*32+1.5,61,29)}
+  const tp=new THREE.CanvasTexture(cv);tp.wrapS=tp.wrapT=THREE.RepeatWrapping;tp.repeat.set(1/1.6,1/1.6);tp.anisotropy=8;
+  const xl=y=>E[0][0]+(E[3][0]-E[0][0])*(y-.13)/(E[3][1]-.13)+.15,xr=y=>E[1][0]+(E[2][0]-E[1][0])*(y-.13)/(E[2][1]-.13)-.15,sh=new THREE.Shape();
+  [[xl(.28),.28],[4.6,.28],[4.6,0],[5.6,0],[5.6,.28],[6,.28],[6,0],[10,0],[10,.28],[xr(.28),.28],[xr(8.1),8.1],[x3,8.1],[x3,y0],[x0,y0],[x0,8.1],[xl(8.1),8.1]].forEach((a,i)=>sh[i?'lineTo':'moveTo'](a[0]-9,15-a[1]));
+  const q=new THREE.ExtrudeGeometry(sh,{depth:Lp+.15,bevelEnabled:false});q.rotateX(-Math.PI/2);add(q,[M('#ffffff',{map:tp}),cap],new THREE.Vector3(0,-.15,0),fen,false);
+  const a=P(4.6,0,Lp),b=P(10,0,Lp),e=G(10,-.95,.015),d=G(4.6,-.95,.015),a0=G(4.6,0),b0=G(10,0),k=[];for(const t of[[a,b,e],[a,e,d],[a,d,a0],[b,b0,e]])for(const w of t)k.push(w.x,w.y,w.z);
+  const u=new THREE.BufferGeometry();u.setAttribute('position',new THREE.Float32BufferAttribute(k,3));u.computeVertexNormals();add(u,M('#a5a29a',{side:D}),null,fen,false)}
+ // ворота на рельсе за линией забора, рельс по уровню; откат влево, если смотреть с улицы; калитка 1 м; у нижнего угла сток воды сквозь ленту
+ const Y=.31,r0=Lp,leaf=(a,b,y,z,h,n)=>{const l=b-a,m=(a+b)/2;box(l,h,.025,mt2,P(m,y,z+h/2),fen);for(const k of[z+.04,z+h-.04])box(l,.08,.06,mt,P(m,y,k),fen);for(const k of[a+.04,b-.04])box(.08,h,.06,mt,P(k,y,z+h/2),fen);for(let i=1;i<n;i++)box(.03,h-.1,.05,mt,P(a+l*i/n,y,z+h/2),fen)};
+ leaf(5.9,10.1,Y,r0+.06,T+2.31-r0,28);box(8.4,.04,.05,sm,P(10.1,Y,r0-.005),fen);leaf(4.64,5.56,.13,r0+.03,T+2.34-r0,6);box(.04,.2,.18,sm,P(5.46,.13,r0+1.05),fen);
+ for(const x of[.6,1.1])bar(G(x,-.04,.04),G(x,.3,.05),.03,M('#c46a2b'),fen);
+ // плетёнка: доска 100x20, стальные столбы через 2 м, соседние ряды в противофазе
+ const ps=[],nr=[],cl=[],ix=[],N2=24,hh=.102,am=.043,tk=.01,wv=(A,Q)=>{const l=Math.hypot(Q[0]-A[0],Q[1]-A[1]),ux=(Q[0]-A[0])/l,uy=(Q[1]-A[1])/l,nx=-uy,ny=ux,sp=Math.round(l/2),st=l/sp,sg=6;
+  for(let i=0;i<=sp;i++){const x=A[0]+ux*st*i,y=A[1]+uy*st*i;box(.06,2.5,.06,mt,G(x,y,1.25),fen).rotation.y=-Math.atan2(uy,ux)}
+  for(let r=0;r<N2;r++){const sgn=r%2?1:-1,z0=.05+r*hh,z1=z0+hh-.007;for(let i=0;i<sp;i++){const f=.9+.16*(((r*7+(i>>1)*5)%9)/8),col=[.66*f,.39*f,.235*f];
+   for(let k=0;k<sg;k++){const pt=t=>{const a=Math.PI*t/st,o=sgn*am*Math.cos(a),sl=-sgn*am*Math.PI/st*Math.sin(a),q=Math.hypot(1,sl);return{x:A[0]+ux*t+nx*o,y:A[1]+uy*t+ny*o,n:[(nx-sl*ux)/q,(ny-sl*uy)/q]}},a=pt((i+k/sg)*st),b=pt((i+(k+1)/sg)*st);
+    for(const s2 of[1,-1,0]){const base=ps.length/3,V=(p,s3,z)=>{const w=G(p.x+p.n[0]*tk*s3,p.y+p.n[1]*tk*s3,z);ps.push(w.x,w.y,w.z);if(s2)nr.push(p.n[0]*s2,0,p.n[1]*s2);else nr.push(0,1,0);cl.push(...col)};
+     if(s2){V(a,s2,z0);V(b,s2,z0);V(b,s2,z1);V(a,s2,z1)}else{V(a,1,z1);V(b,1,z1);V(b,-1,z1);V(a,-1,z1)}ix.push(base,base+1,base+2,base,base+2,base+3)}}}}};
+ wv(on(E[0],E[3],8.03),E[3]);wv(on(E[1],E[2],8.03),E[2]);wv(E[3],E[2]);
+ const q=new THREE.BufferGeometry();q.setAttribute('position',new THREE.Float32BufferAttribute(ps,3));q.setAttribute('normal',new THREE.Float32BufferAttribute(nr,3));q.setAttribute('color',new THREE.Float32BufferAttribute(cl,3));q.setIndex(ix);
+ const wm=new THREE.Mesh(q,new THREE.MeshLambertMaterial({vertexColors:true,side:D}));wm.castShadow=wm.receiveShadow=true;fen.add(wm)}
+/* Окна и двери на стенах дома; mw: торцевые стены середины из сип-панели */
+const op=new THREE.Group(),mw=new THREE.Group();sc.add(op,mw);
+{const fr=M('#ffffff'),gs=M('#4f8fc0'),wd=M('#7a4b2c'),dk2=M('#3a3f42'),hd=M('#d8d8d8'),f=B+.3;
+ // X,Y: середина проёма на стене, along: вдоль чего идёт проём, l ширина, z низ от пола, h высота, t вид, dp толщина
+ const put=(X,Y,al,l,z,h,t,par=op,dp=.1)=>{const nr=t=='door-'?-1:1;if(nr<0)t='door'; // door-: ручка со стороны въезда, петли с дальней
+  const pc=(o,w,zz,hh,d,m)=>al=='y'?box(d,hh,w,m,P(X,Y+o,f+zz+hh/2),par):box(w,hh,d,m,P(X+o,Y,f+zz+hh/2),par);
+  pc(0,l,z,h,dp,fr);
+  if(t=='gdoor')pc(-l/2+.13,.04,z+.95,.18,dp+.12,hd);
+  if(t=='win'||t=='gl'||t=='fix'||t=='gdoor'){const n=t=='fix'||t=='gdoor'?1:Math.max(1,Math.round(l/1.05)),e=.05,q=(l-e*(n+1))/n;for(let i=0;i<n;i++)pc(-l/2+e+q/2+i*(q+e),q,z+.05,h-.1,dp+.03,gs)}
+  else{pc(0,l-.1,z,h-.05,dp+.03,t=='door'?wd:dk2);if(t=='door'){pc(nr*(l/2-.16),.04,z+.95,.16,dp+.12,hd);for(const k of[.2,h-.35])pc(-nr*(l/2-.05),.05,z+k,.13,dp+.06,hd)}}};
+ for(const[X,d,l,z,h,t]of[[x0,1.835,.8,1.7,.3,'win'],[x0,4.785,1,.95,.5,'win'],[x0,7.335,.6,.35,2,'fix'],[x0,13.035,.3,.35,2,'fix'],[x1,13.035,.3,.35,2,'fix'],[x3,.37,2.8,1.32,.8,'win'],[x3,3.51,2.8,1.32,.8,'win'],[x3,8.32,1.4,.94,1.19,'win'],[x1,3.335,1,0,2,'door-'],[x1,5.085,1.3,0,2.3,'fix'],[x1,6.385,.9,0,2.3,'gdoor'],[x2,8.38,.8,0,2,'door-'],[x2,.8,1,0,2,'door-']])put(X,y0+d+l/2,'y',l,z,h,t);
+ for(const x of[x0,x2])put(x+W/2,y1,'x',2.1,.35,2,'win');put(x0+.145+.6,y0,'x',1,0,2,'door');
+ const sp=M('#ece3d2');for(const y of[2.1,11.1])box(4.2,H-.2,.2,sp,P((x1+x2)/2,y0+y,B+.2+(H-.2)/2),mw);
+ const gb=new THREE.Shape();[[-2,0],[2,0],[2,1.95],[1.27,2.44],[-1.27,2.44],[-2,1.95]].forEach((p,i)=>gb[i?'lineTo':'moveTo'](...p));
+ for(const y of[2,11]){const q=new THREE.ExtrudeGeometry(gb,{depth:.2,bevelEnabled:false});add(q,sp,P(x1+2.1,y0+y,B+H),mw)}
+ // лестница 60°, гусиный шаг: 13 подъёмов по 22 см, 1,65 м в плане (6,05-7,70 м)
+ const sw=M('#b98a55'),sd=M('#8a6238'),RS=2.88/13,GO=1.65/12,xa=x2-.85;
+ for(let i=0;i<12;i++){const h=B+.2+RS*(i+1)-.02,d=y0+6.05+GO*i,lf=i%2;box(.4,.04,.27,sw,P(xa+(lf?.2:.6),d+.135,h),mw);box(.4,.04,GO,sw,P(xa+(lf?.6:.2),d+.2,h),mw)}
+ const inc=(x,up,t,w)=>{const e=box(t,w,Math.hypot(1.65,2.88),sd,P(x,y0+6.9,B+.2+1.44+up),mw);e.rotation.x=Math.atan2(2.88,-1.65)+Math.PI;return e};
+ for(const x of[xa,xa+.8])inc(x,.02,.04,.2);
+ // перила: поручень 1,1 м, стойки не реже 1 м, стержни через ~11 см
+ const ral=(p,q,ht=1.1)=>{const l=p.distanceTo(q),u=q.clone().sub(p),n=Math.max(1,Math.ceil(l/1)),V=(t,h)=>p.clone().addScaledVector(u,t).add(new THREE.Vector3(0,h,0));
+  bar(V(0,ht),V(1,ht),.03,sd,mw);bar(V(0,.1),V(1,.1),.018,sd,mw);for(let i=0;i<=n;i++)bar(V(i/n,0),V(i/n,ht),.028,sd,mw);const m=Math.round(l/.11);for(let i=1;i<m;i++)bar(V(i/m,.1),V(i/m,ht),.009,sd,mw,5).castShadow=false};
+ const mx=x1+2.1,fl2=B+H+.18;
+ ral(P(mx-1.98,y0+7.74,fl2),P(xa-.03,y0+7.74,fl2));                       // открытый край мансарды
+ ral(P(xa,y0+6.05,B+.2),P(xa,y0+7.7,fl2),1);bar(P(x2-.03,y0+6.05,B+1.2),P(x2-.03,y0+7.7,fl2+1),.025,sd,mw); // лестница: сбоку и поручень у стены
+ bar(P(mx-1.98,y0+13.67,fl2+1.1),P(mx+1.98,y0+13.67,fl2+1.1),.03,sd,mw);for(let i=0;i<=4;i++)bar(P(mx-1.96+i*.98,y0+13.67,fl2+.6),P(mx-1.96+i*.98,y0+13.67,fl2+1.1),.028,sd,mw);bar(P(mx-1.98,y0+13.67,fl2+.83),P(mx+1.98,y0+13.67,fl2+.83),.015,sd,mw); // балкон
+ const st3=(X,w,Y,sg,n,dz)=>{const top=B+.2,gr=g(X,Y),rs=(top-gr)/(n+1);for(let i=1;i<=n;i++){const h=top-rs*i;box(w,h-gr+.02,.3,sw,P(X,Y+sg*(.3*i-.15),(h+gr)/2-.01),mw)}return rs};
+ // крыльцо: 3 ступени по 27 см внутри контура дома, нижняя от линии фасада; терраса: 2 ступени по 30 см наружу
+ {const top=B+.2,gr=Lp,rs=(top-gr)/4;for(let i=1;i<=3;i++){const h=top-rs*i;box(4.2,h-gr+.1,.27,sw,P(mx,y0+.81-.27*i+.135,(h+gr)/2-.05),mw)}
+  for(const X of[x1+.09,x2-.09]){bar(P(X,y0+.05,gr+rs+.95),P(X,y0+.72,top+.95),.025,sd,mw);for(const[d,h]of[[.12,gr+rs],[.66,top-rs]])bar(P(X,y0+d,h),P(X,y0+d,h+1),.022,sd,mw)}}
+ st3(mx,4.2,y1,1,2);
+ put(x1+2.1,y0+2.1,'x',2,2.74,2,'fix',mw,.22); // глухое окно 2x2 над входом
+ put(x1+2.1,y0+11.1,'x',2,2.78,2,'gl',mw,.22);
+ put(x1+2.1,y0+2.1,'x',1,0,2,'door',mw,.22);put(x1+3,y0+2.1,'x',.3,.35,1.65,'fix',mw,.22);
+ {const dk=M('#3b3f42'),pp=M('#b9bec1'),X=x1+3.5,Y=y0+2.89,f=B+.2,tp=B+H+3.44+.04+.5;box(.5,.65,.5,dk,P(X,Y,f+.525),mw);box(.7,.01,.5,pp,P(X,y0+3.42,f+.012),mw);for(const a of[-.2,.2])for(const b of[-.2,.2])bar(P(X+a,Y+b,f),P(X+a,Y+b,f+.2),.018,dk,mw);bar(P(X,y0+2.775,f+.85),P(X,y0+2.775,tp),.1,pp,mw,14);bar(P(X,y0+2.775,tp),P(X,y0+2.775,tp+.06),.15,pp,mw,14)}
+ put(x1+2.1,y0+11.1,'x',2,0,2.1,'gl',mw,.22)}
+/* Планировка из модели SketchUp: u поперёк (0 = стена жилого блока к забору), d вглубь от въезда; ширина блоков приведена к 2,44 м */
+const lay=new THREE.Group();sc.add(lay);const RL=[];
+{const U=u=>u<=2.5?x0+u*W/2.5:u<=6.7?x1+u-2.5:x2+(u-6.7)*W/2.5,f=B+.3,wl=M('#ffffff'),wn=M('#2b8fd6'),dr=M('#d9541e'),fx=M('#b9c0c4');
+ const bx=(u,d,w,l,h,m,z=f)=>{const a=U(u),b=U(u+w);box(b-a,h,l,m,P((a+b)/2,y0+d+l/2,z+h/2),lay)};
+ for(const[u,d,w,l,c]of[[.05,.05,2.4,13.6,'#f3b98c'],[6.75,.05,2.4,13.6,'#b9cde2'],[2.5,2,4.2,9.2,'#f0e2ae'],[2.5,.81,4.2,1.19,'#c9c5bb'],[2.5,11.2,4.2,2.5,'#c9c5bb']])bx(u,d,w,l,.04,M(c),f-.04);for(const[d,l,i]of[[.54,.27,1],[.27,.27,2],[0,.27,3],[13.72,.3,1],[14.02,.3,2]])bx(2.5,d,4.2,l,.04,M(i%2?'#a9834f':'#c9a56b'),f-.04-.18*i);
+ for(const[u,d,w,l]of[[0.046,1.385,2.408,0.1],[0.046,2.985,1.588,0.1],[2.249,2.985,0.205,0.1],[0.046,9.935,1.383,0.1],[2.249,9.935,0.205,0.1],[6.849,7.185,2.203,0.1],[7.719,9.835,1.332,0.1],[7.719,9.835,0.102,0.95],[7.719,11.385,0.102,0.05],[6.849,11.435,0.082,0.1],[7.648,11.435,1.404,0.1],[2.5,2,1.6,.2],[5.1,2,1.6,.2],[2.5,11,1.1,.2],[5.6,11,1.1,.2]])bx(u,d,w,l,1.2,wl);
+ bx(...[0.046,4.585,1.332,0.1],2.1,wl);const v=(u,d,l,z,h,m)=>box(.07,h,l,m,P(U(u),y0+d+l/2,f+z+h/2),lay),k=(u,d,w,z,h,m)=>{const a=U(u),b=U(u+w);box(b-a,h,.07,m,P((a+b)/2,y0+d,f+z+h/2),lay)};
+ for(const a of[[0,1.835,.8,1.7,.3],[0,4.785,1,.95,.5],[0,7.335,.6,.35,2],[0,13.035,.3,.35,2],[2.5,13.035,.3,.35,2],[2.5,5.085,1.3,0,2.3],[9.2,.37,2.8,1.32,.8],[9.2,3.51,2.8,1.32,.8],[9.2,8.32,1.4,.94,1.19]])v(...a,wn);k(.174,13.7,2.152,.35,2,wn);k(6.874,13.7,2.152,.35,2,wn);bx(6.849,8.265,2.203,.03,1.9,M('#a06cc0',{transparent:true,opacity:.6}));bx(7.822,10.725,1.23,.03,1.2,M('#9cc7dd',{transparent:true,opacity:.6}));
+ for(const a of[[2.5,3.335,1,0,2],[2.5,6.385,.9,0,2.3],[6.7,8.38,.8,0,2],[6.7,.8,1,0,2]])v(...a,dr);k(.25,0,1.025,0,2,dr);k(4.1,2.1,1,0,2,dr);k(3.6,11.1,2,0,2,dr);
+ for(const[X,Y,l,q]of[[x1,4.335,1,1],[x1,7.285,.9,1],[x2,1.8,1,-1],[x2,9.18,.8,-1]]){let a=null;for(let i=0;i<=12;i++){const u=i*Math.PI/24,b=P(X+q*l*Math.sin(u),y0+Y-l*Math.cos(u),f+.06);if(a)bar(a,b,.018,dr,lay).castShadow=false;a=b}bar(P(X,y0+Y,f+.06),a,.035,dr,lay)}
+ for(const[u,d,w,l,h]of[[1.911,1.485,0.307,0.65,0.45],[0.149,3.985,0.512,0.6,0.85],[0.149,4.685,0.615,2,0.85],[0.149,6.685,0.615,0.6,2],[8.488,9.335,0.564,.5,.85],[8.437,10.935,0.615,.36,.45],[1.839,0.285,0.512,1,1.5]])bx(u,d,w,l,h,fx);
+{const a=add(new THREE.CylinderGeometry(.19,.19,.8,20),wl,P(U(.66),y0+1.195,f+1.95),lay);bx(1.48,1.085,.266,.26,.35,M('#1769c2'));bx(.784,4.445,.46,.14,.6,M('#c2185b'),f+1.3)}
+ bx(.23,4.76,.45,.46,.02,M('#9fb4bf'),f+.85);bx(.2,6.09,.51,.3,.02,M('#1d2420'),f+.85);bx(0.149,10.035,0.615,1.1,2.1,M('#a98256'));bx(0.149,11.535,2.049,1.6,.3,M('#8a6238'));bx(0.19,11.565,1.977,1.54,.2,M('#f4f1ea'),f+.3);bx(0.149,11.535,0.051,1.6,.95,M('#7a5530'));for(const d of[11.615,12.375])bx(0.231,d,0.41,.68,.1,M('#c9d6e2'),f+.5);
+ {const so=M('#6f7f8c'),sb=M('#5c6b77');bx(0.149,8.085,0.922,1.8,.42,so);bx(0.149,8.085,0.225,1.8,.85,sb);bx(0.374,8.085,0.697,.16,.6,sb);bx(0.374,9.725,0.697,.16,.6,sb)}
+ for(const[u,d,l]of[[2.5,2.2,1.135],[2.5,4.335,.75],[2.5,7.285,3.715],[6.65,2.2,6.18],[6.65,9.18,1.82]])bx(u,d,.05,l,1.2,M('#b98a4e'));for(let i=0;i<12;i++)bx(5.85,6.05+i*.1375,.8,.1375,.04,M(i%2?'#b98a55':'#d6b480'),f+.1+i*.2);
+ for(const[t,u,d,c]of[['Котельная',1.25,.6,'h'],['Санузел',1.25,2.1,'h'],['Тамбур',1.4,3.9,'h'],['Кухня',1.4,8,'h'],['Спальня',1.5,10.5,'h'],['Крыльцо',4.6,1.3,''],['Середина',4.6,6,''],['Терраса',4.6,12.4,''],['Мастерская',7.95,3.4,''],['Гардероб',7.95,7.5,''],['Холл',7.6,9,''],['Душ',8.4,10.4,''],['Парилка',7.95,12.7,'']])RL.push([t,P(U(u),y0+d,f+1.1),c])}
+/* Размеры */
+const dims=new THREE.Group();sc.add(dims);const red=new THREE.MeshBasicMaterial({color:'#b3261e'}),labels=[];
+const lab=(t,p,c,on)=>{const e=document.createElement('div');e.className='l '+c;e.textContent=t;e.hidden=true;v.append(e);labels.push({e,p,on})};
+const foot=(p,A,Q)=>{const vx=Q[0]-A[0],vy=Q[1]-A[1],t=((p[0]-A[0])*vx+(p[1]-A[1])*vy)/(vx*vx+vy*vy);return[A[0]+t*vx,A[1]+t*vy]};
+const dim=(a,b,t)=>{bar(G(...a,.2),G(...b,.2),.045,red,dims).castShadow=false;for(const[p,q]of[[a,b],[b,a]]){const k=add(new THREE.ConeGeometry(.15,.4,10),red,G(...p,.2),dims,false),d=G(...p,.2).sub(G(...q,.2)).normalize();k.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d);k.position.addScaledVector(d,-.2)}
+ lab(t,G((a[0]+b[0])/2,(a[1]+b[1])/2,.3),'d',()=>S.dims)};
+dim([9.6,0],[9.6,y0],'7,0 м');dim([6,-.75],[10,-.75],'4,0 м');dim([4.6,-.75],[5.6,-.75],'1,0 м');{const F=()=>S.heights&&S.fence&&!S.plan,t=g(17.16,8.1)+.05;lab('Лента 16 см над землёй',P(.1,.1,t+.12),'d',F);lab('Лента 5 см',P(17.1,7.6,t+.12),'d',F);}lab('40 см от газовой опоры до стойки',G(10.7,.2,2.75),'d',()=>S.dims&&S.fence&&!S.plan);dim([-.6,0],[.0,8],'8,0 м');dim([17.2,0],[17.88,8],'8,0 м');dim([x1,y0-.35],[x2,y0-.35],'4,2 м');dim([8.9,y1],foot([8.9,y1],C[3],C[2]),'9,2 м');
+dim([x0,y0],foot([x0,y0],C[0],C[3]),'3,8 м');dim([x0,y1],foot([x0,y1],C[0],C[3]),'2,8 м');dim([x3,y0],foot([x3,y0],C[1],C[2]),'3,7 м');dim([x3,y1],foot([x3,y1],C[1],C[2]),'4,9 м');
+const hs=new THREE.Group();sc.add(hs);
+for(const x of[x0,x1,x2,x3])for(const y of[y0,y1]){const h=B-g(x,y),o=y==y0?-.12:.12;bar(G(x,y+o,.02),P(x,y+o,B),.035,red,hs).castShadow=false;{const p=P(x+(x==x1||x==x3?.25:-.25),y+o*3,g(x,y)+h/2);lab(Math.round(h*100)+' см',p,'d',()=>S.heights&&(y!=y0||!S.fence));if(y==y0)lab(Math.round((B-Lp)*100)+' см',p,'d',()=>S.heights&&S.fence)}}
+/* Каркас пола середины: 23 балки 50x200, шаг 59 см, первая по краю площадки крыльца, без средних опор; 3 стальные связки (крайние под торцевыми стенами); опоры под контейнерами через 3,05 м */
+const fl=new THREE.Group();sc.add(fl);
+{const wd=M('#d9a05b'),st=M('#c2410c'),nw=M('#e8c22e'),mid=(x1+x2)/2,pier=(x,y)=>{const b=g(x,y);box(.4,B-b,.4,nw,P(x,y,(B+b)/2),fl)};
+ for(let i=1;i<24;i++)box(4.18,.2,.05,wd,P(mid,y0+(i==1?.84:.06+i*13.6/23),B+.1),fl);
+ box(4.2,.06,.06,st,P(mid,y0+6.86,B+.03),fl);for(const k of[2.1,11.1]){box(4.2,.06,.06,st,P(mid,y0+k,B+.12),fl);box(4.2,.05,.2,wd,P(mid,y0+k,B+.175),fl);const b=g(mid,y0+k);box(.4,B+.09-b,.4,nw,P(mid,y0+k,(B+.09+b)/2),fl)}
+ for(const x of[x0+.2,x2+.2,x3-.2])for(const k of[1,2,3])pier(x,y0+.76+k*3.05);for(const y of[3.2,4.71,7.45,10.1])pier(x1-.2,y0+y)}
+for(const[t,p,c]of RL)lab(t,p,c,()=>S.plan);
+const T=()=>!S.floor&&!S.plan,N=()=>S.nets;
+
+lab('Балки 50×200, 23 шт., шаг 59 см',P((x1+x2)/2,y0+4,B+.3),'',()=>S.floor);for(const[k,t]of[[2.1,'Связка под стену'],[6.86,'Связка'],[11.1,'Связка под стену']])lab(t,P((x1+x2)/2,y0+k,B),'h',()=>S.floor);lab('Опора под стеной',P((x1+x2)/2,y0+11.1,B-.2),'',()=>S.floor);lab('Новая опора',P(x0+.2,y0+.76+6.1,B-.2),'',()=>S.floor);lab('Колодец канализации',G(8.31,-5,.4),'',N);
+/* Свет и солнце: Алматы, UTC+5 */
+const sun=new THREE.DirectionalLight('#fff',1),hem=new THREE.HemisphereLight('#dcebfa','#8a8260',.6);sc.add(sun,sun.target,hem);
+sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-26,right:26,top:26,bottom:-26,near:1,far:160});sun.shadow.bias=-.0006;sun.shadow.normalBias=.03;
+const disc=new THREE.Mesh(new THREE.SphereGeometry(16,24,16),new THREE.MeshBasicMaterial({color:'#fff2c4',fog:false}));sc.add(disc);sc.fog=new THREE.Fog('#c8d9e6',150,520);
+const days=[['22 декабря',356],['1 ноября',305],['22 июня',173]],rad=Math.PI/180;
+const solar=(n,t)=>{const b=2*Math.PI*(n-81)/364,eot=9.87*Math.sin(2*b)-7.53*Math.cos(b)-1.5*Math.sin(b),st=t-5+76.9/15+eot/60,h=(st-12)*15*rad,d=23.45*Math.sin(2*Math.PI*(284+n)/365)*rad,la=43.25*rad;
+ const a=Math.asin(Math.sin(la)*Math.sin(d)+Math.cos(la)*Math.cos(d)*Math.cos(h));return{a,z:Math.atan2(Math.sin(h),Math.cos(h)*Math.sin(la)-Math.tan(d)*Math.cos(la))+Math.PI}};
+const dirs=['север','северо-восток','восток','юго-восток','юг','юго-запад','запад','северо-запад'];
+const light=()=>{const{a,z}=solar(days[S.day][1],S.t),k=z-44*rad,d=new THREE.Vector3(Math.sin(k)*Math.cos(a),Math.sin(a),-Math.cos(k)*Math.cos(a)),e=Math.max(0,Math.sin(a)),low=Math.min(1,e/.45),up=a>0;
+ sun.position.copy(d).multiplyScalar(70);sun.intensity=up?.6+.3*low:0;sun.color.set('#ffb469').lerp(new THREE.Color('#fffaf0'),low);hem.intensity=up?.85+.1*low:.42;
+ const sky=up?new THREE.Color('#f0c795').lerp(new THREE.Color('#9fc4e4'),Math.min(1,low*1.4)):new THREE.Color('#33455f');sc.background=sky;sc.fog.color.copy(sky);disc.visible=up;disc.position.copy(d).multiplyScalar(560);
+ const mi=Math.round(S.t*60),hh=Math.floor(mi/60),mm=String(mi%60).padStart(2,'0');$('clock').textContent=hh+':'+mm;$('t').setAttribute('aria-valuetext',hh+':'+mm);
+ $('note').textContent=(up?`Солнце: ${dirs[Math.round(z/rad/45)%8]}, высота ${Math.round(a/rad)}°. `:'Солнце за горизонтом. ')+(S.future?'13 ферм с шагом 1,1 м, скат 6 м, ширина крыши 10 м. ':'')+(S.fence?'Место ворот и калитки вдоль забора примерное. ':'')+'Места опор газовой трубы примерные.';R.shadowMap.needsUpdate=true;draw()};
+/* Камера */
+const oc=new THREE.OrbitControls(cam,R.domElement);oc.maxPolarAngle=1.52;oc.minDistance=6;oc.maxDistance=95;oc.enableDamping=false;
+const views={'Общий':[[-21,17,-30],[-.5,.5,-3]],'От въезда':[[-1.2,1.7,-24],[0,2,0]],'Сверху':[[0,52,-1.99],[0,0,-2]],'Сзади':[[-15,9,31],[0,1,2]],'Внутри':[[-1.2,2.5,-5.5],[.2,3.5,1.3]],'План':[[-2.2,24,-9.5],[0,0,-1.2]]};
+let view=S.view||'Общий';
+const go=n=>{view=n;S.cam=null;const[p,t]=views[n],asp=cam.aspect,k=n=='От въезда'||n=='Внутри'?1:Math.max(1,(n=='Сверху'?.7:.8)/asp);oc.target.set(...t);cam.position.set(...p).sub(oc.target).multiplyScalar(k).add(oc.target);cam.up.set(0,1,0);cam.fov=n=='Внутри'?82:45;cam.updateProjectionMatrix();oc.update();mark();draw()};
+const mark=()=>{for(const b of $('cam').children)b.setAttribute('aria-pressed',b.textContent==view);for(const b of $('tog').children)b.setAttribute('aria-pressed',!!S[b.dataset.k]);[...$('day').children].forEach((b,i)=>b.setAttribute('aria-pressed',i==S.day))};
+const layers=()=>{nets.visible=S.nets;fut.visible=S.future;fen.visible=S.fence;car.position.y=S.fence?Lp:g(2.6,3.6);op.visible=!S.plan&&!S.floor;mw.visible=S.future&&!S.plan&&!S.floor;dims.visible=S.dims;hs.visible=S.heights;fl.visible=S.floor;lay.visible=S.plan;fut.userData.roof.visible=!S.plan;const see=S.floor||S.plan;for(const m of shell){m.transparent=see;m.opacity=see?(S.plan?.1:.22):1;m.depthWrite=!see;m.needsUpdate=true}mark();light()};
+let q=0;const w=new THREE.Vector3(),order=[...labels.filter(o=>o.e.classList.contains('h')),...labels.filter(o=>!o.e.classList.contains('h'))];
+const draw=()=>{if(!q)q=requestAnimationFrame(()=>{q=0;R.render(sc,cam);const cw=v.clientWidth,ch=v.clientHeight,used=[];for(const o of order){const{e,p,on}=o;w.copy(p).project(cam);let ok=on()&&w.z<1&&Math.abs(w.x)<1&&Math.abs(w.y)<1;const x=(w.x+1)/2*cw,y=(1-w.y)/2*ch;if(ok){if(!o.w){e.hidden=false;o.w=e.offsetWidth;o.h=e.offsetHeight}ok=!used.some(u=>Math.abs(u.x-x)<(u.w+o.w)/2&&Math.abs(u.y-y)<(u.h+o.h)/2);if(ok)used.push({x,y,w:o.w,h:o.h})}e.hidden=!ok;if(ok)e.style.transform=`translate(${x}px,${y}px) translate(-50%,-50%)`}})};
+const btn=(id,a)=>$(id).innerHTML=a;
+btn('cam',Object.keys(views).filter(n=>n!='План').map(n=>`<button type="button">${n}</button>`).join(''));
+btn('tog',[['dims','Размеры'],['plan','Планировка'],['heights','Высоты'],['floor','Каркас пола'],['nets','Сети'],['future','Будущий дом'],['fence','Забор и двор']].map(([k,n])=>`<button type="button" data-k="${k}">${n}</button>`).join(''));
+btn('day',days.map(d=>`<button type="button">${d[0]}</button>`).join(''));
+$('cam').onclick=e=>{if(e.target.matches('button')){const n=e.target.textContent;if(n=='Внутри'){S.future=true;S.plan=S.floor=false;layers()}go(n)}};
+$('tog').onclick=e=>{const k=e.target.dataset.k;if(k){S[k]=!S[k];layers();if(k=='plan')go(S.plan?'План':'Общий')}};
+$('day').onclick=e=>{const i=[...$('day').children].indexOf(e.target);if(i>=0){S.day=i;mark();light()}};
+$('t').value=S.t;$('t').oninput=e=>{S.t=+e.target.value;light()};
+oc.addEventListener('change',draw);
+let first=true;const ro=new ResizeObserver(()=>{const cw=v.clientWidth,ch=v.clientHeight;if(!cw||!ch)return;R.setSize(cw,ch);cam.aspect=cw/ch;cam.updateProjectionMatrix();if(first){first=false;go(view)}draw()});ro.observe(v);
+R.shadowMap.autoUpdate=false;$('msg').remove();layers();
+window.claude?.hot?.snapshot?.(()=>({...S,view}));
+};
+const hot=window.claude?.hot;hot?.ready?hot.ready(start):start(hot?.data);
+}
+</script></body></html>

@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8"><title>Котельная в 3D</title>
+<meta name="claude:search" content="Объёмная модель котельной 2,19 на 1,20 м: ёмкость 300 л, насосная станция, фильтр, бойлер 40 л, все трубы и краны с номерами. Модель можно вращать и приближать, смотреть от двери и сверху, включать четыре режима: вода есть, воды нет, обновление ёмкости, замена картриджа. По трубам бежит вода. 3D-схема водоснабжения дома, разводка воды.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--ink:#14282b;--paper:#fbfaf5;--stage:#1f4e54;--acc:#d9481c}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--stage);color:var(--ink);font:16px/1.4 "Golos Text",system-ui,sans-serif;overflow:hidden;display:flex;flex-direction:column}
+#v{position:relative;flex:1;overflow:hidden;touch-action:none}
+canvas,#lines{display:block;position:absolute;inset:0;width:100%;height:100%}
+#lines{pointer-events:none}
+canvas{outline-offset:-3px}
+header{display:flex;align-items:center;gap:6px;padding:8px max(12px,env(safe-area-inset-right,0px)) 8px max(14px,env(safe-area-inset-left,0px));background:#173b40}
+h1{flex:1;margin:0;font-size:clamp(19px,5.3vw,32px);line-height:1.05;font-weight:800;color:#fff}
+#tog{display:flex;gap:6px}
+.n{position:absolute;left:0;top:0;width:28px;height:28px;min-height:0;padding:0;border-radius:50%;border:2px solid #fff;background:#14282b;color:#fff;font:600 14px/1 "Golos Text",system-ui,sans-serif;display:grid;place-content:center}
+.n::after{content:"";position:absolute;inset:-9px}
+.n[aria-pressed=true]{background:var(--acc)}
+.l{position:absolute;left:0;top:0;white-space:nowrap;pointer-events:none;font-size:13px;font-weight:600;line-height:1.2;padding:3px 7px;border-radius:5px;background:var(--paper)}
+.l[hidden]{display:none}.l.d{background:#b3261e;color:#fff}
+#msg{position:absolute;inset:0;display:grid;place-content:center;text-align:center;padding:24px;font-weight:600;color:#fff}
+#p{background:var(--paper);padding:10px max(14px,env(safe-area-inset-right,0px)) 12px max(14px,env(safe-area-inset-left,0px));display:grid;gap:8px}
+#note{min-height:4.2em;margin:0;font-size:15px}
+#note b{display:block;font-weight:800;font-size:17px}
+#mode{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#cam{display:flex;gap:6px}
+button{min-height:44px;padding:0 8px;border:0;border-radius:8px;background:#e3e6df;color:var(--ink);font:600 15px/1.15 "Golos Text",system-ui,sans-serif;cursor:pointer}
+#cam button{flex:1 1 auto;font-size:14px;padding:0 4px}
+#mode button[aria-pressed=true]{background:#1f78c8;color:#fff}
+#cam button[aria-pressed=true]{background:var(--ink);color:#fff}
+#tog button[aria-pressed=true]{background:#ffc845}
+button:focus-visible,canvas:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media(min-width:900px){#p{grid-template-columns:1.1fr 1fr;align-items:center;column-gap:28px}#note{grid-row:span 2}#mode{grid-template-columns:repeat(4,minmax(0,1fr))}}
+</style></head><body>
+<header><h1>Котельная в 3D</h1><div id="tog" role="group" aria-label="Слои"><button type="button" data-k="dims">Размеры</button><button type="button" data-k="names">Подписи</button></div></header>
+<div id="v"><div id="msg">Загружаю модель…</div></div>
+<div id="p">
+<p id="note" aria-live="polite"></p>
+<div id="mode" role="group" aria-label="Режим"></div>
+<div id="cam" role="group" aria-label="Вид"></div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+const $ = i => document.getElementById(i), v = $('v');
+
+/* Номера те же, что на листе «Вода. Лист 1» */
+const PARTS = [
+ ['Кран на вводе', 'Перекрывает всю воду в доме.'],
+ ['Косой фильтр с сеткой', 'Держит песок и ржавчину. Сетку промывают, открутив пробку.'],
+ ['Кран прямой линии', 'Всегда открыт. Закрывают на сутки раз в месяц и при замене картриджа.'],
+ ['Обратный клапан', 'Не даёт насосу гнать вашу воду назад в уличную сеть.'],
+ ['Поплавковый клапан', 'Сам доливает ёмкость и сам закрывает воду.'],
+ ['Ёмкость 300 л', '0,5 × 0,5 м, высота 1,2 м. Запас на случай, когда воды в сети нет.'],
+ ['Перелив 32 мм', 'Если поплавок залипнет, вода уйдёт под блок, а не на пол.'],
+ ['Кран ёмкости', 'Чтобы снять насос, не сливая 300 литров.'],
+ ['Насосная станция 0,37–0,45 кВт', 'Включается сама, когда давление ниже 1,5 бар. Нужна защита от работы без воды.'],
+ ['Кран после насоса', 'Чтобы снять насос, не отключая дом.'],
+ ['Фильтр 10 дюймов, 20 мкм', 'Чистит воду и из сети, и из ёмкости. Под колбой 45 см, встаёт ведро.'],
+ ['Кран бойлера', 'Отключает бойлер отдельно от остальной воды.'],
+ ['Предохранительный клапан', 'Сбрасывает лишнее давление бойлера, капает в воронку, оттуда на землю.'],
+ ['Бойлер 40 л', 'Горячая на раковину, душ и кухню. Низ на высоте 1,27 м.'],
+ ['Кран слива ёмкости', 'Открыть, чтобы слить 300 литров на землю и помыть ёмкость.']
+];
+const MODES = [
+ ['Вода есть', 'Идёт напрямую: 1, 2, 3, 4, фильтр 11, дом. Насос стоит, ёмкость полная.'],
+ ['Воды нет', 'Насос включился сам и берёт запас: 6, 8, 9, 10, фильтр 11, дом.'],
+ ['Обновить ёмкость', 'Кран 3 закрыт на сутки. Дом берёт воду через ёмкость, поплавок доливает свежую.'],
+ ['Сменить картридж', 'Закрыты краны 3 и 10. Сбросьте давление любым краном в доме и открутите колбу 11.']
+];
+const EMPTY = 'Ёмкость пустая. Защита остановила насос, чтобы он не сгорел.';
+
+const start = saved => {
+if (!window.THREE || !THREE.OrbitControls) { $('msg').textContent = 'Не загрузилась библиотека 3D. Обновите страницу.'; return; }
+let R;
+try { R = new THREE.WebGLRenderer({antialias: true}); }
+catch (e) { $('msg').textContent = 'Этот браузер не показывает 3D. Откройте страницу в Safari или Chrome.'; return; }
+
+const S = Object.assign({mode: 0, view: 'Общий', dims: false, names: false, pick: -1}, saved || {});
+const still = matchMedia('(prefers-reduced-motion:reduce)').matches;
+
+/* Координаты: c поперёк от стены к забору, e вглубь от въезда, h от пола, метры */
+const CW = 2.19, EL = 1.2, H = 2.42, T = .1;
+const P = (c, e, h) => new THREE.Vector3(c, h, e);
+const sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(42, 1, .05, 60);
+sc.background = new THREE.Color('#1f4e54');
+R.setPixelRatio(Math.min(devicePixelRatio, 2));
+R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap;
+v.prepend(R.domElement);
+R.domElement.tabIndex = 0; R.domElement.setAttribute('role', 'img');
+R.domElement.setAttribute('aria-label', 'Объёмная модель котельной с трубами, ёмкостью, насосом и бойлером');
+
+const M = (c, o = {}) => new THREE.MeshLambertMaterial({color: c, ...o});
+const add = (g, m, p, par = sc, cast = true) => { const a = new THREE.Mesh(g, m); if (p) a.position.copy(p); a.castShadow = cast; a.receiveShadow = true; par.add(a); return a; };
+/* Коробка по углам: c, e, h минимальные и размеры */
+const box = (c, e, h, dc, de, dh, m, par, cast) => add(new THREE.BoxGeometry(dc, dh, de), m, P(c + dc / 2, e + de / 2, h + dh / 2), par, cast);
+const UP = new THREE.Vector3(0, 1, 0);
+const rod = (a, b, r, m, par = sc, r2 = r, seg = 18) => {
+  const d = b.clone().sub(a), k = add(new THREE.CylinderGeometry(r2, r, d.length(), seg), m, a.clone().add(b).multiplyScalar(.5), par);
+  k.quaternion.setFromUnitVectors(UP, d.normalize()); return k;
+};
+
+/* Пол, стены; стена, которая загораживает вид, становится прозрачной */
+box(-T, -T, -.08, CW + 2 * T, EL + 2 * T, .08, M('#b9b2a3'), sc, false);
+box(0, 0, 0, CW, EL, .004, M('#d8cfbc'), sc, false);
+const walls = [];
+const wall = (test, color, parts) => {
+  const g = new THREE.Group(), m = M(color, {transparent: true}); sc.add(g);
+  const ms = [m];
+  for (const q of parts) { let k = m; if (q[6]) { k = M(q[6], {transparent: true}); ms.push(k); } box(...q.slice(0, 6), k, g, false); }
+  walls.push({g, ms, test}); return g;
+};
+/* торец от въезда: дверь 1,0 × 2,0 */
+wall(() => cam.position.z < 0, '#efe6d2', [
+  [-T, -T, 0, T + .1, T, H], [1.1, -T, 0, CW + T - 1.1, T, H], [.1, -T, 2, 1, T, H - 2],
+  [.1, -.07, 0, 1, .05, 2, '#b9683f'], [1.0, -.02, .98, .035, .06, .035, '#dddddd'], [1.25, 0, .86, .085, .012, .085, '#ffffff']]);
+/* стена к забору, глухая */
+wall(() => cam.position.x < 0, '#e8dec8', [[-T, 0, 0, T, EL, H]]);
+/* стена у крыльца */
+wall(() => cam.position.x > CW, '#e8dec8', [[CW, 0, 0, T, EL, H]]);
+/* перегородка с санузлом */
+wall(() => cam.position.z > EL, '#f4ecda', [[-T, EL, 0, CW + 2 * T, T, H]]);
+
+/* Трубы: цвет по назначению, бегущая полоса показывает движение воды */
+const COL = {cold: '#1f78c8', res: '#12a594', hot: '#d6332b', drain: '#8b8f90'};
+const texs = [], stripe = c => {
+  const k = document.createElement('canvas'); k.width = 4; k.height = 64;
+  const x = k.getContext('2d'); x.fillStyle = c; x.fillRect(0, 0, 4, 64); x.fillStyle = '#ffffffd9'; x.fillRect(0, 22, 4, 16);
+  const t = new THREE.CanvasTexture(k); t.wrapS = t.wrapT = THREE.RepeatWrapping; texs.push(t); return t;
+};
+const mats = {};
+for (const k of ['cold', 'res', 'hot']) mats[k] = {run: new THREE.MeshLambertMaterial({map: stripe(COL[k])}), stop: M(COL[k]), joint: M(new THREE.Color(COL[k]).multiplyScalar(.82))};
+const runs = {};
+const pipe = (name, kind, pts, r = .013) => {
+  const g = runs[name] = runs[name] || {kind, tubes: []};
+  for (let i = 1; i < pts.length; i++) {
+    const a = P(...pts[i - 1]), b = P(...pts[i]), t = rod(a, b, r, mats[kind].stop), u = t.geometry.attributes.uv, len = a.distanceTo(b);
+    for (let j = 0; j < u.count; j++) u.setY(j, u.getY(j) * len / .17);
+    g.tubes.push(t);
+    if (i < pts.length - 1) add(new THREE.SphereGeometry(r * 1.5, 14, 10), mats[kind].joint, b);
+  }
+};
+const tee = (kind, ...p) => add(new THREE.SphereGeometry(.024, 16, 12), mats[kind].joint, P(...p));
+
+const X1 = 2.155, E1 = 1.165, HC = .75, HH = .9;       // оси труб у стен, высота холодной и горячей
+pipe('in', 'cold', [[1.62, .035, -.06], [1.62, .035, 1.4], [X1, .035, 1.4], [X1, .3, 1.4]]);
+tee('cold', X1, .3, 1.4);
+pipe('fill', 'cold', [[X1, .3, 1.4], [2.0, .3, 1.4], [2.0, .3, 1.13]]);
+pipe('dir', 'cold', [[X1, .3, 1.4], [X1, 1.13, 1.4], [X1, 1.13, HC]]);
+tee('cold', X1, 1.13, HC);
+pipe('main', 'cold', [[X1, 1.13, HC], [X1, E1, HC], [1.5, E1, HC]]);
+pipe('main', 'cold', [[1.38, E1, HC], [.12, E1, HC], [.12, 1.34, HC]]);
+for (const c of [1.31, 1.22]) { tee('cold', c, E1, HC); pipe('main', 'cold', [[c, E1, HC], [c, 1.34, HC]]); }
+tee('cold', .4, E1, HC);
+pipe('main', 'cold', [[.4, E1, HC], [.4, 1.06, HC], [.4, 1.06, 1.28]]);
+pipe('hot', 'hot', [[.6, 1.06, 1.28], [.6, 1.06, HH], [.6, E1, HH]]);
+tee('hot', .6, E1, HH);
+pipe('hot', 'hot', [[.6, E1, HH], [.12, E1, HH], [.12, 1.34, HH]]);
+pipe('hot', 'hot', [[.6, E1, HH], [1.12, E1, HH], [1.12, 1.34, HH]]);
+pipe('res', 'res', [[1.76, .6, .12], [1.76, .7, .12], [1.575, .7, .12], [1.575, .915, .12], [1.575, .915, .43], [1.65, .915, .43]]);
+pipe('res', 'res', [[1.92, .915, .53], [1.92, .915, HC], [X1, .915, HC], [X1, 1.13, HC]]);
+/* гильзы в перегородке */
+for (const [c, h] of [[.12, HC], [1.31, HC], [1.22, HC], [.12, HH], [1.12, HH]]) rod(P(c, 1.194, h), P(c, 1.199, h), .026, M('#ffffff'));
+
+/* Слив */
+const dr = M(COL.drain), line = (pts, r) => { for (let i = 1; i < pts.length; i++) { rod(P(...pts[i - 1]), P(...pts[i]), r, dr); if (i < pts.length - 1) add(new THREE.SphereGeometry(r * 1.25, 14, 10), dr, P(...pts[i])); } };
+line([[2.165, .59, 1.07], [2.165, .7, 1.07], [2.165, .7, .075], [2.165, 1.165, .065], [1.09, 1.165, .035], [1.09, 1.165, -.34]], .016);
+line([[2.0, .59, .1], [2.0, .72, .1], [2.165, .72, .075]], .013);
+line([[.4, 1.06, 1.1], [.47, 1.02, 1.1], [.77, 1.02, 1.06], [.77, 1.02, .2]], .006);
+rod(P(.77, 1.02, .13), P(.77, 1.02, .19), .014, dr, sc, .035); line([[.77, 1.02, .14], [.77, 1.02, .05], [.77, 1.165, .045], [1.09, 1.165, .035]], .012);
+
+/* Арматура */
+const brass = M('#d3a13b'), steel = M('#c9ced1'), dark = M('#23323a'), white = M('#ffffff'), red = M('#c8281e'), off = M('#ff7a1a');
+const valves = {};
+/* кран: ось трубы ax, рычаг наружу nx; открыт вдоль трубы, закрыт поперёк */
+const valve = (n, c, e, h, ax, nx, turn) => {
+  const p = P(c, e, h), A = new THREE.Vector3(...ax), N = new THREE.Vector3(...nx);
+  rod(p.clone().addScaledVector(A, -.035), p.clone().addScaledVector(A, .035), .02, brass);
+  for (const s of [-1, 1]) rod(p.clone().addScaledVector(A, s * .035), p.clone().addScaledVector(A, s * .048), .024, brass, sc, .024, 6);
+  rod(p, p.clone().addScaledVector(N, .04), .008, brass);
+  const g = new THREE.Group(); g.position.copy(p).addScaledVector(N, .043); sc.add(g);
+  const L = add(new THREE.BoxGeometry(.018, .085, .008), red, new THREE.Vector3(0, .034, 0), g);
+  const side = new THREE.Vector3().crossVectors(A, N);
+  g.userData = {open: new THREE.Matrix4().makeBasis(side, A, N), shut: new THREE.Matrix4().makeBasis(A.clone().negate(), side, N), L};
+  valves[n] = g;
+};
+valve(1, 1.62, .035, .35, [0, 1, 0], [0, 0, 1]);
+valve(3, X1, .55, 1.4, [0, 0, 1], [-1, 0, 0]);
+valve(8, 1.76, .655, .12, [0, 0, 1], [0, 1, 0]);
+valve(15, 2.0, .655, .1, [0, 0, 1], [0, 1, 0]);
+valve(10, 1.92, .915, .645, [0, 1, 0], [-1, 0, 0]);
+valve(12, .4, 1.06, .97, [0, 1, 0], [0, 0, -1]);
+/* косой фильтр */
+rod(P(1.62, .035, .66), P(1.62, .035, .78), .02, brass); rod(P(1.62, .035, .74), P(1.62, .1, .665), .017, brass); rod(P(1.62, .1, .665), P(1.62, .113, .65), .022, brass, sc, .022, 6);
+/* обратный клапан */
+rod(P(X1, .79, 1.4), P(X1, .87, 1.4), .023, brass); for (const e of [.785, .862]) rod(P(X1, e, 1.4), P(X1, e + .013, 1.4), .027, brass, sc, .027, 6);
+/* предохранительный клапан */
+rod(P(.4, 1.06, 1.07), P(.4, 1.06, 1.15), .019, steel); rod(P(.4, 1.06, 1.12), P(.34, 1.06, 1.12), .012, steel); box(.325, 1.05, 1.1, .02, .02, .05, red);
+
+/* Ёмкость, вода, поплавок */
+const TK = {c: 1.69, e: .1, w: .5, h: 1.2};
+const water = box(TK.c + .012, TK.e + .012, .012, .476, .476, 1, M('#3f9fe0', {transparent: true, opacity: .62}), sc, false);
+water.geometry.translate(0, .5, 0); water.position.y = .012; water.renderOrder = 1;
+const shell = box(TK.c, TK.e, 0, .5, .5, 1.16, M('#cfe6f7', {transparent: true, opacity: .3, depthWrite: false}), sc, true); shell.renderOrder = 2;
+const rib = M('#2f6ea8'); for (const h of [0, .38, .76, 1.145]) for (const [c, e, dc, de] of [[0, -.006, .5, .012], [0, .494, .5, .012], [-.006, 0, .012, .5], [.494, 0, .012, .5]]) box(TK.c + c, TK.e + e, h, dc, de, .016, rib);
+for (const c of [0, .488]) for (const e of [0, .488]) box(TK.c + c, TK.e + e, 0, .012, .012, 1.16, rib);
+box(TK.c + .13, TK.e + .13, 1.16, .24, .24, .03, rib);
+box(TK.c, TK.e, 1.155, .5, .5, .012, M('#5d9bcf', {transparent: true, opacity: .45}), sc, false);
+rod(P(2.0, .3, 1.09), P(2.0, .3, 1.15), .016, brass);
+const arm = new THREE.Group(); arm.position.copy(P(2.0, .3, 1.1)); sc.add(arm);
+{ const a = rod(new THREE.Vector3(), new THREE.Vector3(-.2, 0, 0), .005, dark, arm); a.castShadow = false; add(new THREE.SphereGeometry(.05, 20, 14), M('#ff9a3c'), new THREE.Vector3(-.22, 0, 0), arm); }
+
+/* Насосная станция с баком 24 л: 50 × 27 × 57 см */
+const pump = new THREE.Group(); sc.add(pump);
+{ const bl = M('#2f5fa8'), y = .915;
+  rod(P(1.7, y, .165), P(2.09, y, .165), .132, bl, pump, .132, 28);
+  for (const [c, s] of [[1.7, 1], [2.09, 1]]) { const q = add(new THREE.SphereGeometry(.132, 28, 16), bl, P(c, y, .165), pump); q.scale.x = .36; }
+  for (const c of [1.78, 2.0]) box(c, y - .1, 0, .035, .2, .05, dark, pump);
+  box(1.76, y - .07, .295, .3, .14, .015, dark, pump);
+  rod(P(1.83, y, .43), P(2.1, y, .43), .075, steel, pump, .075, 28); for (let i = 0; i < 9; i++) box(1.9 + i * .02, y - .08, .39, .006, .16, .08, steel, pump);
+  rod(P(1.68, y, .43), P(1.83, y, .43), .062, bl, pump, .075, 24); rod(P(1.65, y, .43), P(1.69, y, .43), .026, brass, pump);
+  rod(P(1.92, y, .5), P(1.92, y, .54), .024, brass, pump); box(1.72, y - .035, .5, .09, .07, .07, dark, pump); }
+
+/* Фильтр 10 дюймов: крышка на трубе, колба откручивается вниз */
+rod(P(1.44, 1.13, .725), P(1.44, 1.13, .785), .055, M('#1f5f9c'), sc, .05, 24);
+for (const s of [-1, 1]) rod(P(1.44 + s * .045, 1.14, HC), P(1.44 + s * .075, E1, HC), .018, brass);
+const bulb = new THREE.Group(); sc.add(bulb);
+{ const g = M('#a9d6f5', {transparent: true, opacity: .5, depthWrite: false});
+  rod(P(1.44, 1.13, .49), P(1.44, 1.13, .715), .024, white, bulb); const q = rod(P(1.44, 1.13, .47), P(1.44, 1.13, .725), .042, g, bulb, .05, 24); q.renderOrder = 3;
+  rod(P(1.44, 1.13, .695), P(1.44, 1.13, .725), .056, M('#1f5f9c'), bulb, .056, 8); rod(P(1.44, 1.13, .45), P(1.44, 1.13, .475), .03, M('#1f5f9c'), bulb, .042, 24); }
+
+/* Бойлер */
+rod(P(.5, .99, 1.31), P(.5, .99, 1.87), .19, white, sc, .19, 40);
+for (const h of [1.31, 1.87]) { const q = add(new THREE.SphereGeometry(.19, 40, 14), white, P(.5, .99, h)); q.scale.y = .2; }
+rod(P(.5, .8, 1.42), P(.5, .792, 1.42), .022, M('#d9481c'));
+/* Розетки, коробка КС9, светильник */
+const plate = (c, h, w = .085, holes = true) => { box(c - w / 2, 1.19, h - w / 2, w, .01, w, white); if (holes) { rod(P(c, 1.191, h), P(c, 1.187, h), .026, M('#d5d9da')); for (const s of [-1, 1]) rod(P(c + s * .0095, 1.188, h), P(c + s * .0095, 1.186, h), .004, dark); } };
+plate(1.85, 1.0); plate(1.05, 1.7); plate(1.2, .5, .1, false);
+rod(P(1.85, 1.185, 1.0), P(1.85, 1.165, 1.0), .018, dark); line([[1.85, 1.165, .99], [1.9, 1.14, .84], [2.06, 1.1, .6], [2.06, .97, .5]], .004);
+rod(P(1.05, 1.185, 1.7), P(1.05, 1.165, 1.7), .018, dark); line([[1.05, 1.165, 1.69], [.95, 1.15, 1.35], [.7, 1.08, 1.22], [.56, 1.02, 1.25]], .004);
+
+/* Свет */
+sc.add(new THREE.HemisphereLight('#ffffff', '#9c927d', .72));
+const sun = new THREE.DirectionalLight('#fff6e4', .5); sun.position.set(-1.6, 5.2, -2.6); sun.target.position.set(1.2, .3, .7); sc.add(sun, sun.target);
+sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, {left: -2.4, right: 2.4, top: 2.4, bottom: -2.4, near: 1, far: 12}); sun.shadow.bias = -.0004; sun.shadow.normalBias = .008;
+
+/* Номера: точка на детали и сторона, куда отнести кружок */
+const NUM = [[1.62, .06, .35], [1.62, .06, .72], [2.1, .55, 1.42], [2.13, .83, 1.42], [1.9, .3, 1.08], [1.69, .35, .55], [2.15, .7, 1.0], [1.76, .66, .14], [1.85, .84, .42], [1.92, .9, .66], [1.44, 1.08, .6], [.4, 1.04, .97], [.38, 1.04, 1.12], [.5, .8, 1.6], [2.0, .66, .17]];
+const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); svg.id = 'lines'; v.append(svg);
+const nums = NUM.map((a, i) => {
+  const e = document.createElement('button'); e.type = 'button'; e.className = 'n'; e.textContent = i + 1; e.title = PARTS[i][0]; e.setAttribute('aria-label', (i + 1) + '. ' + PARTS[i][0]);
+  e.onclick = () => { S.pick = S.pick == i ? -1 : i; mark(); };
+  const l = document.createElementNS('http://www.w3.org/2000/svg', 'line'); l.setAttribute('stroke', '#14282b'); l.setAttribute('stroke-width', '1.5'); svg.append(l); v.append(e);
+  return {e, l, a: P(...a)};
+});
+const labels = [], lab = (t, p, c, k) => { const e = document.createElement('div'); e.className = 'l ' + c; e.textContent = t; e.hidden = true; v.append(e); labels.push({e, p, k}); };
+for (const [t, ...p] of [['Душ, стиральная, кухня', .12, 1.2, .82], ['Из колодца', 1.62, .035, 0], ['Унитаз и раковина', 1.24, 1.2, .82], ['Слив на землю', 1.09, 1.165, -.2], ['Розетка насоса', 1.85, 1.19, 1.0], ['Розетка бойлера', 1.05, 1.19, 1.7], ['КС9, тёплый пол', 1.2, 1.19, .5], ['Дверь', .6, -.05, 1.5], ['Выключатель', 1.3, 0, .9]]) lab(t, P(...p), '', 'names');
+const dims = new THREE.Group(); sc.add(dims);
+const dm = new THREE.MeshBasicMaterial({color: '#b3261e'});
+for (const [a, b, t] of [[[0, -.2, 0], [CW, -.2, 0], '2,19 м'], [[-.2, 0, 0], [-.2, EL, 0], '1,20 м'], [[-.06, 1.15, 0], [-.06, 1.15, H], '2,42 м'], [[.95, 1.12, 0], [.95, 1.12, HC], '0,75 м'], [[.7, 1.12, 0], [.7, 1.12, HH], '0,90 м'], [[1.52, .035, 0], [1.52, .035, 1.4], '1,40 м'], [[.22, 1, 0], [.22, 1, 1.27], '1,27 м'], [[.5, 0, .02], [.5, .8, .02], 'до бойлера 0,8 м']]) {
+  const A = P(...a), B = P(...b), d = B.clone().sub(A).normalize(); rod(A, B, .006, dm, dims).castShadow = false;
+  for (const [p, s] of [[A, 1], [B, -1]]) rod(p, p.clone().addScaledVector(d, s * .05), .0005, dm, dims, .018).castShadow = false;
+  lab(t, A.clone().add(B).multiplyScalar(.5), 'd', 'dims');
+}
+
+/* Режимы */
+let level = S.mode == 1 ? .9 : 1, dry = false, filling = false;
+const flows = () => { const m = S.mode;
+  return m == 0 ? ['in', 'dir', 'main', 'hot', ...(filling ? ['fill'] : [])] : m == 1 ? (dry ? [] : ['res', 'main', 'hot']) : m == 2 ? ['in', 'fill', 'res', 'main', 'hot'] : []; };
+const paint = () => {
+  const on = flows(), shut = S.mode == 2 ? [3, 15] : S.mode == 3 ? [3, 10, 15] : [15];
+  for (const [k, g] of Object.entries(runs)) for (const t of g.tubes) t.material = mats[g.kind][on.includes(k) ? 'run' : 'stop'];
+  for (const [n, g] of Object.entries(valves)) { const s = shut.includes(+n); g.quaternion.setFromRotationMatrix(s ? g.userData.shut : g.userData.open); g.userData.L.material = s ? off : red; g.userData.L.scale.setScalar(s ? 1.35 : 1); }
+  bulb.position.y = S.mode == 3 ? -.2 : 0;
+};
+const setLevel = () => { water.scale.y = .02 + level * .98; const y = .012 + water.scale.y - 1.1; arm.rotation.z = Math.asin(Math.max(-.95, Math.min(.4, -y / .22))); };
+const note = () => {
+  const i = S.pick, b = document.createElement('b'), n = $('note');
+  b.textContent = i >= 0 ? `${i + 1}. ${PARTS[i][0]}` : MODES[S.mode][0];
+  n.replaceChildren(b, i >= 0 ? PARTS[i][1] : S.mode == 1 && dry ? EMPTY : MODES[S.mode][1]);
+};
+
+/* Камера */
+const oc = new THREE.OrbitControls(cam, R.domElement);
+oc.minDistance = .5; oc.maxDistance = 9; oc.maxPolarAngle = 1.6; oc.enableDamping = false;
+const views = {
+  'Общий': [[-1.35, 2.75, -2.75], [1.12, .88, .72], 42],
+  'От двери': [[.8, 1.65, -2.6], [1.2, .98, 1.1], 50],
+  'Сверху': [[1.095, 5.4, .65], [1.095, 0, .6], 34],
+  'Насос': [[.55, 1.25, -.55], [1.78, .55, .95], 46],
+  'Бойлер': [[1.25, 1.5, -1.0], [.62, 1.12, 1.1], 46]
+};
+const go = n => {
+  S.view = n; const [p, t, f] = views[n], k = Math.max(1, (n == 'Сверху' ? 1.05 : n == 'Общий' ? .95 : .8) / cam.aspect);
+  oc.target.set(...t); cam.position.set(...p).sub(oc.target).multiplyScalar(k).add(oc.target); cam.fov = f; cam.updateProjectionMatrix(); oc.update(); mark();
+};
+
+/* Рисование: подписи и номера раздвигаются, чтобы не закрывать друг друга */
+let dirty = true, vw = 0, vh = 0;
+const w = new THREE.Vector3(), mid = P(1.1, .6, .9);
+const project = p => { w.copy(p).project(cam); return {x: (w.x + 1) / 2 * vw, y: (1 - w.y) / 2 * vh, ok: w.z < 1 && Math.abs(w.x) < 1.02 && Math.abs(w.y) < 1.02}; };
+const overlay = () => {
+  const m = project(mid), pts = nums.map(o => { const q = project(o.a), dx = q.x - m.x, dy = q.y - m.y, l = Math.hypot(dx, dy) || 1; return {ax: q.x, ay: q.y, x: q.x + dx / l * 22, y: q.y + dy / l * 22 - 6, ok: q.ok}; });
+  for (let it = 0; it < 24; it++) for (let i = 0; i < pts.length; i++) for (let j = i + 1; j < pts.length; j++) {
+    const a = pts[i], b = pts[j]; if (!a.ok || !b.ok) continue;
+    let dx = b.x - a.x, dy = b.y - a.y, l = Math.hypot(dx, dy); if (l >= 33) continue; if (l < .01) { dx = 1; dy = 0; l = 1; }
+    const s = (33 - l) / 2 / l; a.x -= dx * s; a.y -= dy * s; b.x += dx * s; b.y += dy * s;
+  }
+  nums.forEach((o, i) => { const q = pts[i]; o.e.style.visibility = o.l.style.visibility = q.ok ? 'visible' : 'hidden'; if (!q.ok) return;
+    q.x = Math.max(16, Math.min(vw - 16, q.x)); q.y = Math.max(16, Math.min(vh - 16, q.y));
+    o.e.style.transform = `translate(${q.x}px,${q.y}px) translate(-50%,-50%)`; for (const [k, z] of [['x1', q.ax], ['y1', q.ay], ['x2', q.x], ['y2', q.y]]) o.l.setAttribute(k, z.toFixed(1)); });
+  const used = pts.filter(q => q.ok).map(q => ({x: q.x, y: q.y, w: 28, h: 28}));
+  for (const o of labels) {
+    let q = project(o.p), ok = S[o.k] && q.ok;
+    if (ok) { if (!o.w) { o.e.hidden = false; o.w = o.e.offsetWidth; o.h = o.e.offsetHeight; }
+      q.x = Math.max(o.w / 2 + 4, Math.min(vw - o.w / 2 - 4, q.x)); let hit = true;
+      for (const d of [0, 26, -26, 48, -48]) { const y = q.y + d; if (!used.some(u => Math.abs(u.x - q.x) < (u.w + o.w) / 2 + 2 && Math.abs(u.y - y) < (u.h + o.h) / 2 + 2)) { q.y = y; hit = false; break; } }
+      ok = !hit; if (ok) used.push({x: q.x, y: q.y, w: o.w, h: o.h}); }
+    o.e.hidden = !ok; if (ok) o.e.style.transform = `translate(${q.x}px,${q.y}px) translate(-50%,-50%)`;
+  }
+};
+const fade = () => { for (const o of walls) { const see = o.test(); if (o.see === see) continue; o.see = see; for (const m of o.ms) { m.opacity = see ? .07 : 1; m.depthWrite = !see; } } };
+let last = 0;
+const frame = t => {
+  requestAnimationFrame(frame);
+  const dt = Math.min(.05, (t - last) / 1000 || 0); last = t; if (!vw) return;
+  const was = level, wasDry = dry, wasFill = filling;
+  if (S.mode == 1) { if (!dry) level = still ? .5 : Math.max(.07, level - dt / 22); dry = level <= .07; }
+  else { dry = false; if (level < 1) level = still ? 1 : Math.min(1, level + dt / 9); }
+  filling = S.mode == 0 && level < 1;
+  if (wasDry != dry || wasFill != filling) { paint(); note(); dirty = true; }
+  if (was != level) { setLevel(); dirty = true; }
+  if (!still && flows().length) { for (const x of texs) x.offset.y -= dt * 1.5; dirty = true; }
+  if (S.mode == 1 && !dry && !still) pump.position.y = Math.sin(t / 18) * .0012; else pump.position.y = 0;
+  if (dirty) { dirty = false; fade(); R.render(sc, cam); if (moved) { moved = false; overlay(); } }
+};
+let moved = true;
+const redraw = () => { dirty = moved = true; };
+oc.addEventListener('change', redraw);
+oc.addEventListener('start', () => { S.view = ''; mark(); });
+
+const press = (id, f) => [...$(id).children].forEach((b, i) => b.setAttribute('aria-pressed', !!f(b, i)));
+const mark = () => { press('mode', (b, i) => i == S.mode); press('cam', b => b.textContent == S.view); press('tog', b => S[b.dataset.k]); nums.forEach((o, i) => o.e.setAttribute('aria-pressed', i == S.pick)); dims.visible = S.dims; note(); redraw(); };
+$('mode').innerHTML = MODES.map(m => `<button type="button">${m[0]}</button>`).join('');
+$('cam').innerHTML = Object.keys(views).map(n => `<button type="button">${n}</button>`).join('');
+$('mode').onclick = e => { const i = [...$('mode').children].indexOf(e.target); if (i < 0) return; if (i == 1) { dry = false; level = Math.max(level, .9); } S.mode = i; S.pick = -1; setLevel(); paint(); if (i == 3) go('От двери'); mark(); };
+$('cam').onclick = e => { if (views[e.target.textContent]) go(e.target.textContent); };
+$('tog').onclick = e => { const k = e.target.dataset.k; if (k) { S[k] = !S[k]; mark(); } };
+
+let first = true;
+const size = new ResizeObserver(() => {
+  vw = v.clientWidth; vh = v.clientHeight; if (!vw || !vh) return;
+  R.setSize(vw, vh, false); cam.aspect = vw / vh; cam.updateProjectionMatrix();
+  if (first) { first = false; go(views[S.view] ? S.view : 'Общий'); } redraw();
+});
+size.observe(v);
+$('msg').remove(); setLevel(); paint(); mark(); requestAnimationFrame(frame);
+document.fonts?.ready.then(() => { for (const o of labels) o.w = 0; redraw(); });
+window.claude?.hot?.snapshot?.(() => ({...S}));
+};
+const hot = window.claude?.hot; hot?.ready ? hot.ready(start) : start(hot?.data);
+}
+</script></body></html>

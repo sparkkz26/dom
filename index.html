@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8">
+<title>Дом из двух контейнеров</title>
+<meta name="claude:search" content="Сайт проекта дома из двух 45-футовых морских контейнеров. Здесь открывают 3D-модели, чертежи, размеры комнат, план работ, смету, кабели, решения и фото стройки. Разделы нарисованы как цветные контейнеры, сверху фото контейнеров на закате. Дневник и база стройки дома.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Строим дом из двух 45-футовых контейнеров: 3D-модели, чертежи, размеры, план работ, смета и фото.">
+<meta property="og:title" content="Дом из двух контейнеров"><meta property="og:image" content="img/hero.jpg">
+<style>
+@font-face{font-family:Sofia;font-weight:800;font-display:swap;src:url(fonts/sofia-cyr.woff2) format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:Sofia;font-weight:800;font-display:swap;src:url(fonts/sofia-lat.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F,U+20AC,U+2212}
+@font-face{font-family:Golos;font-weight:400 900;font-display:swap;src:url(fonts/golos-cyr.woff2) format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:Golos;font-weight:400 900;font-display:swap;src:url(fonts/golos-lat.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F,U+20AC,U+2212}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#14181a);--ink:light-dark(#15191b,#eef1f0);--dim:light-dark(#566065,#a3adb1);--steel:light-dark(#e9eceb,#1f2629);--line:light-dark(#cfd5d4,#364045);--brick:light-dark(#b5391f,#ff8163);--sun:#f2b33d}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Golos,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Sofia,"Arial Narrow",sans-serif;font-weight:800;line-height:1.02;margin:0;text-wrap:balance}
+h2{font-size:clamp(38px,6vw,56px)}h3{font-size:27px}p{margin:0;max-width:66ch}
+img{display:block;max-width:100%}a{color:var(--brick)}
+button{font:600 16px Golos,system-ui,sans-serif;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.w{max-width:1240px;margin:auto;padding-inline:max(5vw,16px)}.band{padding-block:clamp(30px,5vw,64px)}
+.scroll{overflow-x:auto}.scroll a{flex:none}[hidden]{display:none!important}
+.rib{background-image:repeating-linear-gradient(90deg,#0003 0 2px,#0000 2px 11px,#fff3 11px 13px,#0000 13px 22px)}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+nav{position:sticky;top:0;z-index:5;background:#0e1213;color:#fff}
+nav div{display:flex;gap:4px;scrollbar-width:none}nav div::-webkit-scrollbar{display:none}
+nav a{color:inherit;text-decoration:none;padding:13px 11px;font-weight:600;font-size:15px;min-height:48px}
+nav a[aria-current]{background:var(--sun);color:#15191b}
+</style>
+<nav aria-label="Разделы"><div class="w scroll" id="nav"><a href="#home">Главная</a><a href="#models">3D</a><a href="#drawings">Чертежи</a><a href="#sizes">Размеры</a><a href="#works">План работ</a><a href="#cost">Смета</a><a href="#cables">Кабели</a><a href="#choices">Решения</a><a href="#photos">Фото</a></div></nav>
+<main>
+<section id="v-home">
+<style>
+.hero{position:relative;min-height:min(74vh,640px);display:flex;align-items:flex-start;background:linear-gradient(#1f2c34b3,#1f2c3466 45%,#0000 75%),#55636b url(img/hero.jpg) 50% 62%/cover;color:#fff}
+.hero .w{width:100%;margin-block:0;padding-block:clamp(26px,5vw,60px)}
+.hero h1{font-size:clamp(50px,10vw,108px);max-width:9ch;text-shadow:0 2px 26px #2a3a44aa}
+.hero p{margin-top:14px;font-size:18px;max-width:34ch;text-shadow:0 1px 12px #2a3a44}
+.stack{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:6px;margin-top:-58px;position:relative}
+.box{grid-column:span 3;min-height:128px;padding:16px 20px;display:flex;flex-direction:column;justify-content:flex-end;text-decoration:none;color:#fff;background-color:var(--c);position:relative;transition:transform .18s}
+.box:nth-child(-n+2){grid-column:span 6;min-height:168px}
+.box::before,.box::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(#0006,#0006) 0 0/12px 12px,linear-gradient(#0006,#0006) 100% 0/12px 12px,linear-gradient(#0006,#0006) 0 100%/12px 12px,linear-gradient(#0006,#0006) 100% 100%/12px 12px;background-repeat:no-repeat}
+.box::after{background:none;border-block:5px solid #0000002e}
+.box b{font:800 clamp(34px,5vw,50px)/1 Sofia,"Arial Narrow",sans-serif}.box:nth-child(-n+2) b{font-size:clamp(46px,8vw,84px)}
+.box span{font-size:15px;font-weight:600}.box.k{color:#15191b}
+.box:hover{transform:translateY(-4px)}
+@media(max-width:760px){.box{grid-column:span 6;min-height:112px;padding:14px 16px}.box:nth-child(-n+2){grid-column:span 12;min-height:138px}}
+</style>
+<div class="hero"><div class="w"><h1>Дом из двух контейнеров</h1><p id="status"></p></div></div>
+<div class="w"><div class="stack" id="stack"></div></div>
+<style>
+.find{display:flex;gap:10px;align-items:center}.find input{flex:1;height:52px;padding:0 16px;font:400 17px Golos,system-ui,sans-serif;color:var(--ink);background:var(--steel);border:2px solid var(--line);border-radius:4px}
+#hits{display:grid;gap:2px;margin-top:10px}#hits a{display:block;padding:10px 14px;background:var(--steel);color:var(--ink);text-decoration:none}#hits b{display:block}#hits span{color:var(--dim);font-size:14px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(28px,5vw,72px);margin-top:clamp(30px,5vw,56px)}
+.two h2{margin-bottom:14px;font-size:clamp(34px,5vw,46px)}.two ul{margin:0;padding:0;list-style:none}.two li{padding:12px 0;border-top:2px solid var(--line)}
+.two time{display:block;font-weight:700;color:var(--brick);font-size:14px}
+@media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}}
+</style>
+<div class="w band"><div class="find"><input id="q" type="search" placeholder="Найти: бойлер, окно, 110 мм…" aria-label="Поиск по сайту" autocomplete="off"></div><div id="hits" aria-live="polite"></div>
+<div class="two"><div><h2>Что нового</h2><ul id="news"></ul></div><div><h2>Ждёт решения</h2><ul id="open"></ul></div></div></div>
+</section>
+<section id="v-models" hidden><div class="w band"><h2>3D-модели</h2><p style="margin:12px 0 24px">Крутите пальцем или мышью. Слои и виды включаются кнопками внутри модели.</p>
+<style>
+.mods{display:grid;gap:22px}.mod{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);background:var(--steel)}.mod button{border:0;padding:0;background:none}.mod img{width:100%;height:100%;object-fit:cover;aspect-ratio:3/2}
+.mod div{padding:clamp(18px,3vw,36px);display:flex;flex-direction:column;gap:12px;align-items:flex-start;justify-content:center}.mod h3{font-size:clamp(32px,4.5vw,48px)}
+.go{min-height:48px;padding:0 22px!important;background:var(--brick)!important;color:var(--bg);border-radius:4px}
+@media(max-width:760px){.mod{grid-template-columns:minmax(0,1fr)}}
+</style><div class="mods" id="mods"></div></div></section>
+<section id="v-drawings" hidden><div class="w band"><h2>Чертежи</h2>
+<style>
+.chips{display:flex;gap:6px;margin:16px 0 20px;flex-wrap:wrap}.chips button{min-height:44px;padding:0 15px;border:2px solid var(--line);background:none;border-radius:4px;font-size:15px}.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.gr{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:18px 14px}.gr button{padding:0;border:0;background:none;text-align:left;display:flex;flex-direction:column;gap:8px}
+.gr img{width:100%;aspect-ratio:4/5;object-fit:cover;object-position:top;background:#fff;border:2px solid var(--line)}.gr b{line-height:1.25}.gr span{color:var(--dim);font-size:14px;font-weight:400}
+@media(max-width:560px){.gr{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style><div class="chips" id="chips" role="group" aria-label="Раздел чертежей"></div><div class="gr" id="gr"></div></div></section>
+<section id="v-sizes" hidden><div class="w band"><h2>Размеры</h2><p style="margin:12px 0 22px">Нажмите на комнату на плане. Улица сверху, размеры чистовые.</p>
+<style>
+.sz{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:start}.sz svg{width:100%;height:auto;max-height:86vh;display:block}.rm{cursor:pointer}.rm:focus{outline:none}.rm:focus-visible rect{stroke:var(--sun);stroke-width:1.2}
+.rm text{font-family:Golos,sans-serif;font-weight:700;fill:#15191b;text-anchor:middle;pointer-events:none}.rm.on rect{fill:#b5391f}.rm.on text{fill:#fff}
+#card{position:sticky;top:72px;background:var(--steel);padding:clamp(18px,3vw,32px)}#card h3{font-size:clamp(34px,5vw,52px)}.big{display:flex;flex-wrap:wrap;gap:6px 30px;margin:14px 0}.big div{font:800 38px/1 Sofia,"Arial Narrow",sans-serif}.big small{display:block;font:400 14px/1.4 Golos,sans-serif;color:var(--dim)}#card ul{margin:0;padding-left:20px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th{text-align:left;font-size:14px;color:var(--dim);font-weight:600}td,th{padding:9px 12px 9px 0;border-bottom:1px solid var(--line);vertical-align:top}td.n,th.n{text-align:right;white-space:nowrap}
+.tb{margin-top:clamp(32px,5vw,56px)}.tb h3{font-size:34px;margin-bottom:8px}
+@media(max-width:760px){.sz{grid-template-columns:minmax(0,1fr)}#card{position:static}}
+@media(max-width:600px){table{font-size:15px}.stk thead{display:none}.stk tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stk td{display:flow-root;border:0;padding:3px 0 3px 7.6em;text-align:left!important;white-space:normal!important}.stk td::before{content:attr(data-l);float:left;width:7.1em;margin-left:-7.6em;color:var(--dim);font-size:14px}.stk td:empty{display:none}}
+</style><div class="sz"><svg id="plan" viewBox="-4 -5 99 148" role="group" aria-label="План дома"></svg><div id="card" aria-live="polite"></div></div>
+<div class="tb"><h3>Дом и участок</h3><table id="t-house"></table></div><div class="tb"><h3>Окна и двери</h3><table id="t-win" class="stk"></table></div></div></section>
+<section id="v-works" hidden><div class="w band"><h2>План работ</h2><p style="margin:12px 0 24px" id="w-note"></p>
+<style>
+.st{list-style:none;margin:0;padding:0;counter-reset:s}.st li{counter-increment:s;display:grid;grid-template-columns:clamp(54px,9vw,110px) minmax(0,1fr);padding:20px 0;border-top:3px solid var(--ink)}.st li::before{content:counter(s);font:800 clamp(46px,7vw,76px)/.8 Sofia,"Arial Narrow",sans-serif;color:var(--brick)}.st li.ok::before{content:"✓"}.st h3{font-size:clamp(25px,3.4vw,34px);margin-bottom:8px}.st p+p{margin-top:5px}
+</style><ol class="st" id="steps"></ol></div></section>
+<section id="v-cost" hidden><div class="w band"><h2>Смета забора</h2><p style="margin:12px 0" id="c-note"></p>
+<style>.tot{font:800 clamp(56px,11vw,120px)/.95 Sofia,"Arial Narrow",sans-serif;color:var(--brick);white-space:nowrap}.bars{display:grid;gap:10px;margin:18px 0 30px}.bars div{display:grid;grid-template-columns:7.4em minmax(0,1fr) 7em;gap:10px;align-items:center}.bars i{display:block;height:26px;background:var(--brick)}.bars b{text-align:right;white-space:nowrap}.ls{border-top:3px solid var(--ink)}.ls div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1px 16px;padding:10px 0;border-bottom:1px solid var(--line);break-inside:avoid}.ls b{font-weight:600}.ls span{color:var(--dim);font-size:14px;grid-column:1/-1}.ls i{font-style:normal;font-weight:700;white-space:nowrap}.ls .g{padding-top:26px}.ls .g b,.ls .g i{font:800 27px/1 Sofia,"Arial Narrow",sans-serif}@media(min-width:760px){.two2{columns:2;column-gap:clamp(28px,5vw,72px)}}
+@media(max-width:600px){.bars div{grid-template-columns:6.2em minmax(0,1fr) 6em;font-size:15px}}</style>
+<div class="tot" id="tot"></div><div class="bars" id="bars"></div><div class="ls" id="t-cost"></div><div id="c-tips" style="margin-top:22px;display:grid;gap:8px"></div></div></section>
+<section id="v-cables" hidden><div class="w band"><h2>Кабели жилого блока</h2><p style="margin:12px 0 18px" id="k-note"></p><div class="ls two2" id="t-cab"></div></div></section>
+<section id="v-choices" hidden><div class="w band"><h2>Решения</h2><p style="margin:12px 0 24px">Что уже выбрано для дома.</p>
+<style>.ch{columns:2;column-gap:clamp(28px,5vw,72px)}.ch div{break-inside:avoid;padding:0 0 26px}.ch h3{font-size:32px;padding-top:12px;border-top:3px solid var(--ink);margin-bottom:8px}.ch ul{margin:0;padding-left:19px}.ch li{margin:4px 0}.ch em{font-style:normal;font-weight:600;color:var(--brick);font-size:14px;display:block;margin-bottom:4px}@media(max-width:760px){.ch{columns:1}}</style><div class="ch" id="ch"></div></div></section>
+<section id="v-photos" hidden><div class="w band"><h2>Как идёт стройка</h2>
+<style>.ph{display:grid;gap:34px;margin-top:22px}.ph figure{margin:0;display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:clamp(14px,3vw,36px);align-items:end}.ph button{padding:0;border:0;background:none}.ph img{width:100%}.ph h3{font-size:clamp(28px,4vw,42px);margin-bottom:6px}.ph .m{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;grid-column:1/-1}@media(max-width:760px){.ph figure{grid-template-columns:minmax(0,1fr)}}</style><div class="ph" id="ph"></div></div></section>
+</main>
+<style>footer{background-color:#0e1213;color:#fff;padding-block:30px;font-size:15px}dialog{border:0;padding:0;width:100vw;height:100dvh;max-width:none;max-height:none;background:#15191b;color:#fff}dialog[open]{display:flex;flex-direction:column}.bar{display:flex;gap:6px;align-items:center;padding:8px 10px;flex:none}.bar b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bar button{min-height:44px;min-width:44px;padding:0 14px;border:0;border-radius:4px;background:#333c40;color:#fff}
+#pic{flex:1;overflow:auto;-webkit-overflow-scrolling:touch;background:#fff}#pic img{margin:auto;width:auto;max-height:100%}#pic.z img{max-width:none;max-height:none;width:max(160%,1100px)}#pic.d{background:#15191b}dialog iframe{flex:1;border:0;width:100%;background:#a9c6de}</style>
+<footer class="rib"><div class="w"><p>Эскизы и предварительные расчёты. Несущие конструкции, электрику и трубу печи перед работами проверяет специалист. <span id="upd"></span></p></div></footer>
+<dialog id="dlg" aria-label="Просмотр"><div class="bar"><b id="cap"></b><button id="zm">Крупнее</button><button id="pv" aria-label="Назад">←</button><button id="nx" aria-label="Вперёд">→</button><button id="cl">Закрыть</button></div><div id="pic"></div></dialog>
+<script src="data.js"></script>
+<script>
+{const D=window.SITE,$=i=>document.getElementById(i),E=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';'),V=['home','models','drawings','sizes','works','cost','cables','choices','photos'];
+$('status').textContent=D.status;$('upd').textContent='Обновлено '+D.updated+'.';
+$('stack').innerHTML=D.boxes.map(b=>`<a class="box rib ${b.k?'k':''}" href="#${b.h}" style="--c:${b.c}"><b>${E(b.t)}</b><span>${E(b.s)}</span></a>`).join('');
+$('news').innerHTML=D.news.map(n=>`<li><time>${E(n[0])}</time>${E(n[1])}</li>`).join('');$('open').innerHTML=D.open.map(n=>`<li>${E(n)}</li>`).join('');
+$('mods').innerHTML=D.models.map((m,i)=>`<article class="mod"><button data-m="${i}" aria-label="Открыть: ${E(m.t)}"><img src="${m.p}" alt="${E(m.t)}"></button><div><h3>${E(m.t)}</h3><p>${E(m.d)}</p><button class="go" data-m="${i}">Открыть модель</button></div></article>`).join('');
+let g='Все',list=D.drawings,cur=0;const draw=()=>{list=D.drawings.filter(d=>g=='Все'||d.g==g);$('chips').innerHTML=['Все',...new Set(D.drawings.map(d=>d.g))].map(x=>`<button aria-pressed="${x==g}" data-g="${E(x)}">${E(x)}</button>`).join('');$('gr').innerHTML=list.map((d,i)=>`<button data-i="${i}"><img loading="lazy" src="${d.s}" alt=""><b>${E(d.t)}</b><span>${E(d.d)}</span></button>`).join('')};draw();
+const R=D.rooms,pl=()=>{const P=$('plan'),b=(x,y,w,h,f)=>`<rect x="${x*10}" y="${y*10}" width="${w*10}" height="${h*10}" fill="${f}"/>`;
+P.innerHTML=b(0,0,2.44,13.72,'#4a5459')+b(6.64,0,2.44,13.72,'#4a5459')+b(2.44,2,4.2,9.2,'#4a5459')+R.map((r,i)=>{const[x,y,w,h]=r.r,f=h<1.3||(r.sn||r.n).length>9?3.4:4.1;return`<g class="rm" data-r="${i}" tabindex="0" role="button" aria-label="${E(r.n)}"><rect x="${x*10}" y="${y*10}" width="${w*10}" height="${h*10}" fill="${r.c}"/><text x="${(x+w/2)*10}" y="${(y+h/2)*10+(h>2?0:1.3)}" font-size="${f}">${E(r.sn||r.n)}</text>${h>2&&r.a?`<text x="${(x+w/2)*10}" y="${(y+h/2)*10+5}" font-size="3.6" style="font-weight:400">${E(r.a)} м²</text>`:''}</g>`}).join('')+D.marks.map(m=>b(...m.slice(0,4),m[4]?'#e0662f':'#58b2ea')).join('')+`<text x="45" y="-1.6" font-size="3.8" text-anchor="middle" style="fill:var(--dim);font-family:Golos,sans-serif">улица</text>`};pl();
+const pick=i=>{const r=R[i];document.querySelectorAll('.rm').forEach((e,k)=>e.classList.toggle('on',k==i));$('card').innerHTML=`<h3>${E(r.n)}</h3><div class="big"><div>${E(r.l)}<small>длина</small></div><div>${E(r.w)}<small>ширина</small></div>${r.a?`<div>${E(r.a)} м²<small>площадь</small></div>`:''}</div><ul>${r.t.map(x=>`<li>${E(x)}</li>`).join('')}</ul>`};pick(D.start);
+const tab=(id,h,rows,num=[],cls=()=>'')=>$(id).innerHTML=`<thead><tr>${h.map((x,i)=>`<th class="${num.includes(i)?'n':''}">${E(x)}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr class="${cls(r)}">${r.map((x,i)=>`<td data-l="${E(h[i])}" class="${num.includes(i)?'n':''}">${E(x)}</td>`).join('')}</tr>`).join('')}</tbody>`;
+tab('t-house',['Что','Размер'],D.house,[1]);tab('t-win',['Где','Что','Ширина × высота, м','Низ от пола, м','Как открывается'],D.windows);
+$('w-note').textContent=D.worksNote;$('steps').innerHTML=D.works.map(s=>`<li class="${s.ok?'ok':''}"><div><h3>${E(s.t)}</h3>${s.p.map(x=>`<p>${E(x)}</p>`).join('')}</div></li>`).join('');
+$('c-note').textContent=D.cost.note;$('tot').textContent=D.cost.total;{const m=Math.max(...D.cost.bars.map(b=>b[1]));$('bars').innerHTML=D.cost.bars.map(b=>`<div><span>${E(b[0])}</span><i style="width:${b[1]/m*100}%"></i><b>${b[1].toLocaleString('ru')} ₸</b></div>`).join('')}
+$('t-cost').innerHTML=D.cost.rows.map(r=>`<div class="${r[1]?'':'g'}"><b>${E(r[0])}</b><i>${E(r[3])} ₸</i>${r[1]?`<span>${E(r[1])} по ${E(r[2])} ₸. ${E(r[4])}</span>`:''}</div>`).join('');$('c-tips').innerHTML=D.cost.tips.map(x=>`<p>${E(x)}</p>`).join('');
+$('k-note').textContent=D.cabNote;$('t-cab').innerHTML=D.cables.map(r=>`<div><b>${E(r[0])}. ${E(r[2])}</b><i>${E(r[3])}, ${E(r[4])} м</i><span>${E(r[1])}; ${E(r[5])}</span></div>`).join('');
+$('ch').innerHTML=D.choices.map(c=>`<div><h3>${E(c.t)}</h3>${c.e?`<em>${E(c.e)}</em>`:''}<ul>${c.l.map(x=>`<li>${E(x)}</li>`).join('')}</ul></div>`).join('');
+$('ph').innerHTML=D.photos.map((p,i)=>p.m?`<figure><div class="m">${p.m.map(s=>`<button data-p="${s}"><img loading="lazy" src="img/${s}.jpg" alt="${E(p.t)}"></button>`).join('')}</div></figure>`:`<figure><button data-p="${p.f}"><img loading="lazy" src="img/${p.f}.jpg" alt="${E(p.t)}"></button><figcaption><h3>${E(p.t)}</h3><p>${E(p.d)}</p></figcaption></figure>`).join('');
+const dl=$('dlg'),pc=$('pic'),nav=b=>{for(const k of['zm','pv','nx'])$(k).hidden=!b},show=i=>{cur=(i+list.length)%list.length;const d=list[cur];nav(1);pc.hidden=false;dl.querySelector('iframe')?.remove();pc.className='';$('zm').textContent='Крупнее';$('cap').textContent=d.t;pc.innerHTML=`<img src="${d.f}" alt="${E(d.t)}">`;if(!dl.open)dl.showModal()};
+const model=i=>{const m=D.models[i],f=document.createElement('iframe');nav(0);pc.hidden=true;dl.querySelector('iframe')?.remove();f.setAttribute('sandbox','allow-scripts');f.title=m.t;f.src=m.u;$('cap').textContent=m.t;dl.append(f);if(!dl.open)dl.showModal()};
+const photo=s=>{nav(0);pc.hidden=false;dl.querySelector('iframe')?.remove();pc.className='d';$('cap').textContent='';pc.innerHTML=`<img src="img/${s}.jpg" alt="Фото стройки">`;if(!dl.open)dl.showModal()};
+$('cl').onclick=()=>dl.close();dl.onclose=()=>{dl.querySelector('iframe')?.remove();pc.innerHTML=''};$('pv').onclick=()=>show(cur-1);$('nx').onclick=()=>show(cur+1);$('zm').onclick=()=>{$('zm').textContent=pc.classList.toggle('z')?'Мельче':'Крупнее'};
+dl.onkeydown=e=>{if($('pv').hidden)return;if(e.key=='ArrowLeft')show(cur-1);if(e.key=='ArrowRight')show(cur+1)};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-m],[data-g],[data-i],[data-r],[data-p],[data-d]');if(!b)return;const s=b.dataset;if(s.m)model(+s.m);else if(s.g){g=s.g;draw()}else if(s.i)show(+s.i);else if(s.r)pick(+s.r);else if(s.p)photo(s.p);else if(s.d){e.preventDefault();g='Все';draw();show(+s.d)}});
+$('plan').onkeydown=e=>{const b=e.target.closest('[data-r]');if(b&&(e.key=='Enter'||e.key==' ')){e.preventDefault();pick(+b.dataset.r)}};
+const ix=[...D.drawings.map((d,i)=>[d.t,'Чертёж. '+d.d,'#drawings',i]),...R.map(r=>[r.n,`Размеры: ${r.l} × ${r.w}. `+r.t.join('. '),'#sizes']),...D.windows.map(w=>[w[1]+', '+w[0].toLowerCase(),`${w[2]} м, низ ${w[3]} м. ${w[4]}`,'#sizes']),...D.house.map(h=>[h[0],h[1],'#sizes']),...D.works.flatMap(s=>s.p.map(x=>[s.t,x,'#works'])),...D.choices.flatMap(c=>c.l.map(x=>[c.t,x,'#choices'])),...D.cost.rows.filter(r=>r[1]).map(r=>[r[0],`Смета: ${r[1]}, ${r[3]} ₸`,'#cost']),...D.cables.map(c=>[`Кабель ${c[0]}: ${c[2]}`,`${c[3]}, ${c[4]} м, ${c[5]}`,'#cables']),...D.models.map(m=>[m.t,m.d,'#models'])];
+$('q').oninput=e=>{const q=e.target.value.trim().toLowerCase().split(/\s+/).filter(Boolean),h=q.length&&q.join('').length>1?ix.filter(r=>{const s=(r[0]+' '+r[1]).toLowerCase();return q.every(w=>s.includes(w))}).slice(0,14):[];$('hits').innerHTML=h.length?h.map(r=>`<a href="${r[2]}" ${r[3]!=null?`data-d="${r[3]}"`:''}><b>${E(r[0])}</b><span>${E(r[1])}</span></a>`).join(''):q.join('').length>1?'<p>Ничего не нашлось. Попробуйте одно слово короче.</p>':''};
+const go=()=>{let v=location.hash.slice(1);if(!V.includes(v))v='home';for(const x of V)$('v-'+x).hidden=x!=v;document.querySelectorAll('#nav a').forEach(a=>{const on=a.hash=='#'+v;on?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current');if(on)a.parentNode.scrollLeft=a.offsetLeft-a.parentNode.clientWidth/2+a.offsetWidth/2});scrollTo(0,0)};addEventListener('hashchange',go);go()}
+</script></body></html>
