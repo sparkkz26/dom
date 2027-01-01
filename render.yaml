@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: dom-iz-konteynerov
+    name: dom45
     runtime: static
     buildCommand: ""
     staticPublishPath: .
