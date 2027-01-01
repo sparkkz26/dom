@@ -22,6 +22,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-of
 label{display:flex;gap:12px;align-items:center;font-size:15px;font-weight:600}
 label span{flex:none;width:7.4em;font-variant-numeric:tabular-nums}
 input{flex:1;height:44px;accent-color:var(--acc)}
+#p [hidden]{display:none}
 small{font-size:13px;line-height:1.35;color:#4c564f}
 @media(min-width:900px){#p{grid-template-columns:1fr 1fr;align-items:center;column-gap:28px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -31,7 +32,7 @@ small{font-size:13px;line-height:1.35;color:#4c564f}
 <div class="r" id="cam" role="group" aria-label="Вид"></div>
 <div class="r" id="tog" role="group" aria-label="Слои"></div>
 <div class="r" id="day" role="group" aria-label="Дата"></div>
-<label for="t"><span id="clock">15:24</span><input id="t" type="range" min="5" max="21.5" step="0.1" value="15.4" aria-label="Время суток"></label>
+<label for="t" id="tl"><span id="clock">15:24</span><input id="t" type="range" min="5" max="21.5" step="0.1" value="15.4" aria-label="Время суток"></label>
 <small id="note"></small>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -42,7 +43,7 @@ const $=i=>document.getElementById(i), v=$('v');
 const start=saved=>{
 if(!window.THREE||!THREE.OrbitControls){$('msg').textContent='Не загрузилась библиотека 3D. Обновите страницу.';return}
 let R;try{R=new THREE.WebGLRenderer({antialias:true})}catch(e){$('msg').textContent='Этот браузер не показывает 3D. Откройте страницу в Safari или Chrome.';return}
-const S=Object.assign({t:15.4,day:1,dims:false,plan:false,heights:false,floor:false,nets:false,future:false,fence:true},saved||{});
+const S=Object.assign({t:15.4,day:1,dims:false,plan:false,heights:false,floor:false,nets:false,future:false,fence:true,sun:innerWidth>=900},saved||{});if(S.plan)S.future=false;
 /* План: x вправо, y от въезда вглубь, метры. Мир: X=x-9, Z=y-15 */
 const L=13.72,W=2.44,H=2.9,x0=4.373,x1=x0+W,x2=x1+4.2,x3=x2+W,y0=7,y1=y0+L;
 const g=(x,y)=>.25*(x*19.112+y*30.047)/1268.1;           // уклон 25 см по диагонали
@@ -99,7 +100,12 @@ const car=new THREE.Group();{const c=car;c.position.copy(P(2.6,3.6,Lp));c.rotati
 /* Сети */
 const nets=new THREE.Group();sc.add(nets);
 const line=(a,c)=>{const m=new THREE.MeshBasicMaterial({color:c});for(let i=0;i<a.length-1;i++){bar(G(...a[i],.14),G(...a[i+1],.14),.09,m,nets).castShadow=false;const s=add(new THREE.SphereGeometry(.09,10,8),m,G(...a[i+1],.14),nets,false)}};
-line([[15.14,1.82],[6.1,6.55],[6.1,7.1]],'#1769c2');line([[15.14,1.82],[15.35,18.2],[x3-.1,18.2]],'#1769c2');line([[x0+.5,y0+1.8],[x0+.5,y0],[8.31,-5]],'#7a4a21');line([[x2+.1,17.5],[7.9,17.5],[7.9,7],[6.0,3.08]],'#7a4a21');line([[10.8,.45],[5.55,6.85],[5.55,7.1]],'#c2185b');line([[10.8,.45],[12,6.85],[12,7.1]],'#c2185b');
+line([[15.14,1.82],[6.1,6.55],[6.1,7.1]],'#1769c2');line([[15.14,1.82],[15.35,18.2],[x3-.1,18.2]],'#1769c2');line([[4.95,y0+.2],[4.95,y0],[8.31,-5]],'#7a4a21');
+{const br=new THREE.MeshBasicMaterial({color:'#7a4a21'}),b5=new THREE.MeshBasicMaterial({color:'#b9783c'}),gy=new THREE.MeshBasicMaterial({color:'#5f6b72'}),pb=(a,b,r,m)=>{bar(P(a[0],y0+a[1],a[2]),P(b[0],y0+b[1],b[2]),r,m,nets).castShadow=false},z5=Y=>B-.09-.03*(4.85-Y),J=[4.95,.2,B-.242],f=B+.3;
+ pb([6.42,1.67,f],[6.42,1.67,B-.2],.055,br);pb([6.42,1.67,B-.2],J,.055,br);pb(J,[4.95,.2,g(4.95,7.2)+.1],.055,br);
+ pb([4.95,4.85,z5(4.85)],[4.95,.35,z5(.35)],.03,b5);pb([4.95,.35,z5(.35)],J,.03,b5);for(const[x,Y]of[[5,2.2],[4.7,4.27],[4.8,4.85]]){pb([x,Y,f],[x,Y,z5(Y)],.03,b5);pb([x,Y,z5(Y)],[4.95,Y-.01,z5(Y)],.03,b5)}
+ pb([5.59,1.25,f],[5.59,1.25,g(5.59,8.25)+.1],.025,gy)}
+line([[x2+.1,17.5],[7.9,17.5],[7.9,7],[6.0,3.08]],'#7a4a21');line([[10.8,.45],[5.55,6.85],[5.55,7.1]],'#c2185b');line([[10.8,.45],[12,6.85],[12,7.1]],'#c2185b');
 /* Потом: фермы 10 м, крыша, середина, забор, ворота */
 const fut=new THREE.Group();sc.add(fut);
 {const top=B+H,mid=(x0+x3)/2,rise=3.44,st=M('#c99a5c'),zs=[...Array(12).keys()].map(i=>y0+i*1.1+.025);zs.push(y0+13.675);const noTie=[0,1,4,6];
@@ -187,21 +193,47 @@ const op=new THREE.Group(),mw=new THREE.Group();sc.add(op,mw);
  put(x1+2.1,y0+2.1,'x',2,2.74,2,'fix',mw,.22); // глухое окно 2x2 над входом
  put(x1+2.1,y0+11.1,'x',2,2.78,2,'gl',mw,.22);
  put(x1+2.1,y0+2.1,'x',1,0,2,'door',mw,.22);put(x1+3,y0+2.1,'x',.3,.35,1.65,'fix',mw,.22);
- {const dk=M('#3b3f42'),pp=M('#b9bec1'),X=x1+3.5,Y=y0+2.89,f=B+.2,tp=B+H+3.44+.04+.5;box(.5,.65,.5,dk,P(X,Y,f+.525),mw);box(.7,.01,.5,pp,P(X,y0+3.42,f+.012),mw);for(const a of[-.2,.2])for(const b of[-.2,.2])bar(P(X+a,Y+b,f),P(X+a,Y+b,f+.2),.018,dk,mw);bar(P(X,y0+2.775,f+.85),P(X,y0+2.775,tp),.1,pp,mw,14);bar(P(X,y0+2.775,tp),P(X,y0+2.775,tp+.06),.15,pp,mw,14)}
+ {const pp=M('#b9bec1'),X=x1+3.5,tp=B+H+3.44+.04+.5;bar(P(X,y0+2.775,B+2.1),P(X,y0+2.775,tp),.1,pp,mw,14);bar(P(X,y0+2.775,tp),P(X,y0+2.775,tp+.06),.15,pp,mw,14)}
+ // обшивка боковых стен середины вагонкой, 5 см
+ {const cv=document.createElement('canvas');cv.width=160;cv.height=8;const c=cv.getContext('2d'),K=['#d2a86c','#cda266','#d6ad73','#c99d60','#d0a569'];for(let i=0;i<10;i++){c.fillStyle=K[(i*3)%5];c.fillRect(i*16,0,16,8);c.fillStyle='#8d6a3c';c.fillRect(i*16,0,1.4,8)}
+  const tx=new THREE.CanvasTexture(cv);tx.wrapS=THREE.RepeatWrapping;tx.anisotropy=8;const wm=M('#ffffff',{map:tx}),ft=B+.2,tp=B+H;
+  const pn=(x,a,b,z0,z1)=>{const q=new THREE.BoxGeometry(.05,z1-z0,b-a),u=q.attributes.uv;for(let i=0;i<u.count;i++)u.setX(i,u.getX(i)*(b-a)/.9);add(q,wm,P(x,y0+(a+b)/2,(z0+z1)/2),mw)};
+  for(const[a,b]of[[2.2,3.335],[4.335,5.085],[7.285,11]])pn(x1+.025,a,b,ft,tp);pn(x1+.025,3.335,4.335,B+2.3,tp);pn(x1+.025,5.085,7.285,B+2.6,tp);
+  for(const[a,b]of[[2.2,8.38],[9.18,11]])pn(x2-.025,a,b,ft,tp);pn(x2-.025,8.38,9.18,B+2.3,tp)}
  put(x1+2.1,y0+11.1,'x',2,0,2.1,'gl',mw,.22)}
+/* Приток воздуха 2 шт. на 2,1 м от пола и три наружных светильника на 2,2 м */
+{const wh=M('#f2f4f3'),dk=M('#4a5256'),li=new THREE.MeshBasicMaterial({color:'#ffe6a3'}),f=B+.3;
+ for(const[X,d,o]of[[x0,6.965,-1],[x1,12.665,1]]){bar(P(X,y0+d,f+2.1),P(X+o*.07,y0+d,f+2.1),.085,wh,op,18);bar(P(X+o*.07,y0+d,f+2.1),P(X+o*.08,y0+d,f+2.1),.055,dk,op,18)}
+ for(const[X,Y,a]of[[x1+.05,y0+1.765,0],[x1+.05,y0+11.565,0],[x0+1.695,y0-.05,1]]){box(a?.12:.08,.2,a?.08:.12,dk,P(X,Y,f+2.2),op);box(a?.09:.1,.12,a?.1:.09,li,P(X,Y,f+2.18),op,false)}}
+/* Мебель и печь в середине, лист «Середина - островок, стол и ТВ»: x от стены жилого блока, d от фасада */
+const fur=new THREE.Group();sc.add(fur);
+{const z0=B+.2,bf=(x,d,w,l,h,m,z=0)=>box(w,h,l,m,P(x1+x+w/2,y0+d+l/2,z0+z+h/2),fur),leg=(x,d,h,r,m)=>bar(P(x1+x,y0+d,z0),P(x1+x,y0+d,z0+h),r,m,fur);
+ const wd=M('#c8975a'),w2=M('#a9773f'),gr=M('#5f8f78'),lt=M('#e9d2aa'),wt=M('#f1efe9'),ln=M('#a9a59a'),so=M('#7d8aa6'),sb=M('#6a7794'),bk=M('#15181a'),st=M('#3b3f42'),pp=M('#b9bec1');
+ bf(1.5,4.2,.8,1.6,.05,wd,.7);for(const x of[1.58,2.22])for(const d of[4.3,5.7])leg(x,d,.7,.035,w2);                       // стол 80x160, высота 75
+ bf(1.3,5.85,1.1,.5,.86,gr);bf(1.25,5.8,1.2,.6,.04,lt,.86);                                                              // островок 120x60, высота 90
+ for(const[x,k]of[[1.02,0],[2.33,1]])for(const d of[4.43,5.16]){bf(x,d,.45,.44,.05,lt,.41);bf(k?x+.41:x,d,.04,.44,.44,lt,.46);for(const a of[.04,.41])for(const b of[.04,.4])leg(x+a,d+b,.41,.018,w2)}
+ bf(.05,2.2,1.5,.6,2.2,wt);for(const x of[.55,1.05])bf(x-.005,2.8,.01,.008,2.1,ln,.05);for(const x of[.5,.6,1.1])bf(x,2.8,.015,.03,.3,st,1);      // шкаф у входа
+ bf(.05,8.85,.95,2.1,.42,so);bf(.05,8.85,.24,2.1,.84,sb);for(const d of[8.85,10.77])bf(.05,d,.95,.18,.6,sb);for(const d of[9.05,9.92])bf(.3,d,.68,.83,.1,so,.42); // диван 210
+ bf(1.55,9.4,.6,1,.04,wd,.38);for(const x of[1.6,2.1])for(const d of[9.46,10.34])leg(x,d,.38,.022,w2);                       // столик
+ bf(3.8,9.3,.35,1.6,.45,wt);bf(3.79,10.095,.01,.01,.4,ln,.03);bf(4.08,9.375,.05,1.45,.83,bk,.7);                            // тумба и телевизор
+ const X=x1+3.5,Y=y0+2.89;box(.5,.65,.5,st,P(X,Y,z0+.525),fur);box(.34,.34,.02,M('#e07b2e',{emissive:'#a8420c'}),P(X,Y+.255,z0+.56),fur);box(.56,.03,.56,st,P(X,Y,z0+.865),fur);for(const a of[-.2,.2])for(const b of[-.2,.2])bar(P(X+a,Y+b,z0),P(X+a,Y+b,z0+.2),.018,st,fur);
+ bar(P(X,y0+2.775,z0+.85),P(X,y0+2.775,z0+1.9),.1,pp,fur,14);bf(3.15,3.17,.7,.5,.012,pp);bf(3.17,2.2,.98,.02,1.8,pp);bf(4.1,2.2,.03,1.7,1.8,pp)}   // печь 50x50, лист 70x50, защита стен
 /* Планировка из модели SketchUp: u поперёк (0 = стена жилого блока к забору), d вглубь от въезда; ширина блоков приведена к 2,44 м */
 const lay=new THREE.Group();sc.add(lay);const RL=[];
-{const U=u=>u<=2.5?x0+u*W/2.5:u<=6.7?x1+u-2.5:x2+(u-6.7)*W/2.5,f=B+.3,wl=M('#ffffff'),wn=M('#2b8fd6'),dr=M('#d9541e'),fx=M('#b9c0c4');
+{const U=u=>u<=2.5?x0+u*W/2.5:u<=6.7?x1+u-2.5:x2+(u-6.7)*W/2.5,f=B+.3,wl=M('#ffffff'),wn=M('#2b8fd6'),dr=M('#d9541e'),D1=dr,fx=M('#b9c0c4');
  const bx=(u,d,w,l,h,m,z=f)=>{const a=U(u),b=U(u+w);box(b-a,h,l,m,P((a+b)/2,y0+d+l/2,z+h/2),lay)};
  for(const[u,d,w,l,c]of[[.05,.05,2.4,13.6,'#f3b98c'],[6.75,.05,2.4,13.6,'#b9cde2'],[2.5,2,4.2,9.2,'#f0e2ae'],[2.5,.81,4.2,1.19,'#c9c5bb'],[2.5,11.2,4.2,2.5,'#c9c5bb']])bx(u,d,w,l,.04,M(c),f-.04);for(const[d,l,i]of[[.54,.27,1],[.27,.27,2],[0,.27,3],[13.72,.3,1],[14.02,.3,2]])bx(2.5,d,4.2,l,.04,M(i%2?'#a9834f':'#c9a56b'),f-.04-.18*i);
- for(const[u,d,w,l]of[[0.046,1.385,2.408,0.1],[0.046,2.985,1.588,0.1],[2.249,2.985,0.205,0.1],[0.046,9.935,1.383,0.1],[2.249,9.935,0.205,0.1],[6.849,7.185,2.203,0.1],[7.719,9.835,1.332,0.1],[7.719,9.835,0.102,0.95],[7.719,11.385,0.102,0.05],[6.849,11.435,0.082,0.1],[7.648,11.435,1.404,0.1],[2.5,2,1.6,.2],[5.1,2,1.6,.2],[2.5,11,1.1,.2],[5.6,11,1.1,.2]])bx(u,d,w,l,1.2,wl);
- bx(...[0.046,4.585,1.332,0.1],2.1,wl);const v=(u,d,l,z,h,m)=>box(.07,h,l,m,P(U(u),y0+d+l/2,f+z+h/2),lay),k=(u,d,w,z,h,m)=>{const a=U(u),b=U(u+w);box(b-a,h,.07,m,P((a+b)/2,y0+d,f+z+h/2),lay)};
- for(const a of[[0,1.835,.8,1.7,.3],[0,4.785,1,.95,.5],[0,7.335,.6,.35,2],[0,13.035,.3,.35,2],[2.5,13.035,.3,.35,2],[2.5,5.085,1.3,0,2.3],[9.2,.37,2.8,1.32,.8],[9.2,3.51,2.8,1.32,.8],[9.2,8.32,1.4,.94,1.19]])v(...a,wn);k(.174,13.7,2.152,.35,2,wn);k(6.874,13.7,2.152,.35,2,wn);bx(6.849,8.265,2.203,.03,1.9,M('#a06cc0',{transparent:true,opacity:.6}));bx(7.822,10.725,1.23,.03,1.2,M('#9cc7dd',{transparent:true,opacity:.6}));
- for(const a of[[2.5,3.335,1,0,2],[2.5,6.385,.9,0,2.3],[6.7,8.38,.8,0,2],[6.7,.8,1,0,2]])v(...a,dr);k(.25,0,1.025,0,2,dr);k(4.1,2.1,1,0,2,dr);k(3.6,11.1,2,0,2,dr);
- for(const[X,Y,l,q]of[[x1,4.335,1,1],[x1,7.285,.9,1],[x2,1.8,1,-1],[x2,9.18,.8,-1]]){let a=null;for(let i=0;i<=12;i++){const u=i*Math.PI/24,b=P(X+q*l*Math.sin(u),y0+Y-l*Math.cos(u),f+.06);if(a)bar(a,b,.018,dr,lay).castShadow=false;a=b}bar(P(X,y0+Y,f+.06),a,.035,dr,lay)}
+ for(const[u,d,w,l]of[[0.046,1.385,2.408,0.1],[0.046,2.985,1.588,0.1],[2.249,2.985,0.205,0.1],[0.046,9.935,1.383,0.1],[2.249,9.935,0.205,0.1],[6.849,7.185,2.203,0.1],[7.719,9.835,1.332,0.1],[7.719,9.835,0.102,0.95],[7.719,11.385,0.102,0.05],[6.849,11.435,0.082,0.1],[7.648,11.435,1.404,0.1],[2.5,2,1.6,.2],[5.1,2,.25,.2],[5.65,2,1.05,.2],[2.5,11,1.1,.2],[5.6,11,1.1,.2]])bx(u,d,w,l,1.2,wl);
+ bx(5.35,2,.3,.2,.35,wl);bx(...[0.046,4.585,1.332,0.1],2.1,wl);const v=(u,d,l,z,h,m)=>box(.07,h,l,m,P(U(u),y0+d+l/2,f+z+h/2),lay),k=(u,d,w,z,h,m)=>{const a=U(u),b=U(u+w);box(b-a,h,.07,m,P((a+b)/2,y0+d,f+z+h/2),lay)};
+ for(const a of[[0,1.835,.8,1.7,.3],[0,4.785,1,.95,.5],[0,7.335,.6,.35,2],[0,13.035,.3,.35,2],[2.5,13.035,.3,.35,2],[2.5,5.085,1.3,0,2.3],[2.5,6.385,.9,0,2.3],[9.2,.37,2.8,1.32,.8],[9.2,3.51,2.8,1.32,.8],[9.2,8.32,1.4,.94,1.19]])v(...a,wn);k(.174,13.7,2.152,.35,2,wn);k(6.874,13.7,2.152,.35,2,wn);bx(6.849,8.265,2.203,.03,1.9,M('#a06cc0',{transparent:true,opacity:.6}));bx(7.822,10.725,1.23,.03,1.2,M('#9cc7dd',{transparent:true,opacity:.6}));
+ k(5.35,2.1,.3,.35,1.65,wn);k(3.6,11.1,2,0,2.1,wn);box(.09,2.3,.05,M('#ffffff'),P(x1,y0+6.385,f+1.15),lay);for(const a of[[2.5,3.335,1,0,2],[6.7,8.38,.8,0,2],[6.7,.8,1,0,2]])v(...a,dr);k(.25,0,1.025,0,2,dr);k(4.1,2.1,1,0,2,dr);
+ for(const[X,Y,l,q,dr]of[[x1,4.335,1,1,D1],[x1,7.285,.9,1,wn],[x2,1.8,1,-1,D1],[x2,9.18,.8,-1,D1]]){let a=null;for(let i=0;i<=12;i++){const u=i*Math.PI/24,b=P(X+q*l*Math.sin(u),y0+Y-l*Math.cos(u),f+.06);if(a)bar(a,b,.018,dr,lay).castShadow=false;a=b}bar(P(X,y0+Y,f+.06),a,.035,dr,lay)}
  for(const[u,d,w,l,h]of[[1.911,1.485,0.307,0.65,0.45],[0.149,3.985,0.512,0.6,0.85],[0.149,4.685,0.615,2,0.85],[0.149,6.685,0.615,0.6,2],[8.488,9.335,0.564,.5,.85],[8.437,10.935,0.615,.36,.45],[1.839,0.285,0.512,1,1.5]])bx(u,d,w,l,h,fx);
 {const a=add(new THREE.CylinderGeometry(.19,.19,.8,20),wl,P(U(.66),y0+1.195,f+1.95),lay);bx(1.48,1.085,.266,.26,.35,M('#1769c2'));bx(.784,4.445,.46,.14,.6,M('#c2185b'),f+1.3)}
  bx(.23,4.76,.45,.46,.02,M('#9fb4bf'),f+.85);bx(.2,6.09,.51,.3,.02,M('#1d2420'),f+.85);bx(0.149,10.035,0.615,1.1,2.1,M('#a98256'));bx(0.149,11.535,2.049,1.6,.3,M('#8a6238'));bx(0.19,11.565,1.977,1.54,.2,M('#f4f1ea'),f+.3);bx(0.149,11.535,0.051,1.6,.95,M('#7a5530'));for(const d of[11.615,12.375])bx(0.231,d,0.41,.68,.1,M('#c9d6e2'),f+.5);
+ box(.03,1.9,1.5,M('#9cc7dd',{transparent:true,opacity:.6}),P(x0+1.125,y0+2.215,f+.95),lay);box(.5,.14,.4,wl,P(x0+1.425,y0+1.665,f+.8),lay);box(.05,.62,1.1,M('#15181a'),P(x1-.16,y0+8.77,f+1.25),lay); // стекло душа, раковина, телевизор напротив дивана
+ box(.3,.72,2,M('#f7efdf',{transparent:true,opacity:.45}),P(x0+.275,y0+5.665,f+1.86),lay,false); // верхние шкафы кухни 1,50-2,22 м
+ for(const[X,d]of[[x0+.06,6.965],[x1-.06,12.665]])bar(P(X-.05,y0+d,f+2.1),P(X+.05,y0+d,f+2.1),.11,M('#12a594'),lay,18); // приток
  {const so=M('#6f7f8c'),sb=M('#5c6b77');bx(0.149,8.085,0.922,1.8,.42,so);bx(0.149,8.085,0.225,1.8,.85,sb);bx(0.374,8.085,0.697,.16,.6,sb);bx(0.374,9.725,0.697,.16,.6,sb)}
  for(const[u,d,l]of[[2.5,2.2,1.135],[2.5,4.335,.75],[2.5,7.285,3.715],[6.65,2.2,6.18],[6.65,9.18,1.82]])bx(u,d,.05,l,1.2,M('#b98a4e'));for(let i=0;i<12;i++)bx(5.85,6.05+i*.1375,.8,.1375,.04,M(i%2?'#b98a55':'#d6b480'),f+.1+i*.2);
  for(const[t,u,d,c]of[['Котельная',1.25,.6,'h'],['Санузел',1.25,2.1,'h'],['Тамбур',1.4,3.9,'h'],['Кухня',1.4,8,'h'],['Спальня',1.5,10.5,'h'],['Крыльцо',4.6,1.3,''],['Середина',4.6,6,''],['Терраса',4.6,12.4,''],['Мастерская',7.95,3.4,''],['Гардероб',7.95,7.5,''],['Холл',7.6,9,''],['Душ',8.4,10.4,''],['Парилка',7.95,12.7,'']])RL.push([t,P(U(u),y0+d,f+1.1),c])}
@@ -224,9 +256,10 @@ const fl=new THREE.Group();sc.add(fl);
 for(const[t,p,c]of RL)lab(t,p,c,()=>S.plan);
 const T=()=>!S.floor&&!S.plan,N=()=>S.nets;
 
-lab('Балки 50×200, 23 шт., шаг 59 см',P((x1+x2)/2,y0+4,B+.3),'',()=>S.floor);for(const[k,t]of[[2.1,'Связка под стену'],[6.86,'Связка'],[11.1,'Связка под стену']])lab(t,P((x1+x2)/2,y0+k,B),'h',()=>S.floor);lab('Опора под стеной',P((x1+x2)/2,y0+11.1,B-.2),'',()=>S.floor);lab('Новая опора',P(x0+.2,y0+.76+6.1,B-.2),'',()=>S.floor);lab('Колодец канализации',G(8.31,-5,.4),'',N);
+lab('Балки 50×200, 23 шт., шаг 59 см',P((x1+x2)/2,y0+4,B+.3),'',()=>S.floor);for(const[k,t]of[[2.1,'Связка под стену'],[6.86,'Связка'],[11.1,'Связка под стену']])lab(t,P((x1+x2)/2,y0+k,B),'h',()=>S.floor);lab('Опора под стеной',P((x1+x2)/2,y0+11.1,B-.2),'',()=>S.floor);lab('Новая опора',P(x0+.2,y0+.76+6.1,B-.2),'',()=>S.floor);lab('Колодец канализации',G(8.31,-5,.4),'',N);for(const[t,x,y]of[['Вода, 1,5 м',10.6,4.18],['Вода в левый блок, 1,5 м',15.28,12],['Канализация 110 мм',6.6,-2.4],['Кабель, 0,7 м',11.5,4],['Канализация левого блока',7.9,15]])lab(t,G(x,y,.5),'',N);lab('50 мм под полом',P(4.95,y0+3.4,B-.05),'',N);lab('Слив котельной на землю',P(5.59,y0+1.25,B-.25),'',N);
+for(const[t,x,d,h]of[['Островок',1.85,6.1,1.1],['Стол',1.9,5,1],['Печь',3.5,2.89,1.3],['Диван',.5,9.9,1],['ТВ',4.05,10.1,1.6],['Шкаф',.8,2.5,2.3]])lab(t,P(x1+x,y0+d,B+.3+h),'',()=>S.plan);
 /* Свет и солнце: Алматы, UTC+5 */
-const sun=new THREE.DirectionalLight('#fff',1),hem=new THREE.HemisphereLight('#dcebfa','#8a8260',.6);sc.add(sun,sun.target,hem);
+const sun=new THREE.DirectionalLight('#fff',1),hem=new THREE.HemisphereLight('#dcebfa','#8a8260',.6);sc.add(sun,sun.target,hem);const amb=new THREE.AmbientLight('#fff4e2',0);sc.add(amb);
 sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-26,right:26,top:26,bottom:-26,near:1,far:160});sun.shadow.bias=-.0006;sun.shadow.normalBias=.03;
 const disc=new THREE.Mesh(new THREE.SphereGeometry(16,24,16),new THREE.MeshBasicMaterial({color:'#fff2c4',fog:false}));sc.add(disc);sc.fog=new THREE.Fog('#c8d9e6',150,520);
 const days=[['22 декабря',356],['1 ноября',305],['22 июня',173]],rad=Math.PI/180;
@@ -237,22 +270,22 @@ const light=()=>{const{a,z}=solar(days[S.day][1],S.t),k=z-44*rad,d=new THREE.Vec
  sun.position.copy(d).multiplyScalar(70);sun.intensity=up?.6+.3*low:0;sun.color.set('#ffb469').lerp(new THREE.Color('#fffaf0'),low);hem.intensity=up?.85+.1*low:.42;
  const sky=up?new THREE.Color('#f0c795').lerp(new THREE.Color('#9fc4e4'),Math.min(1,low*1.4)):new THREE.Color('#33455f');sc.background=sky;sc.fog.color.copy(sky);disc.visible=up;disc.position.copy(d).multiplyScalar(560);
  const mi=Math.round(S.t*60),hh=Math.floor(mi/60),mm=String(mi%60).padStart(2,'0');$('clock').textContent=hh+':'+mm;$('t').setAttribute('aria-valuetext',hh+':'+mm);
- $('note').textContent=(up?`Солнце: ${dirs[Math.round(z/rad/45)%8]}, высота ${Math.round(a/rad)}°. `:'Солнце за горизонтом. ')+(S.future?'13 ферм с шагом 1,1 м, скат 6 м, ширина крыши 10 м. ':'')+(S.fence?'Место ворот и калитки вдоль забора примерное. ':'')+'Места опор газовой трубы примерные.';R.shadowMap.needsUpdate=true;draw()};
+ $('note').textContent=(!S.sun?'':up?`Солнце: ${dirs[Math.round(z/rad/45)%8]}, высота ${Math.round(a/rad)}°. `:'Солнце за горизонтом. ')+(S.future?'13 ферм с шагом 1,1 м, скат 6 м, ширина крыши 10 м. ':'')+(S.fence?'Место ворот и калитки вдоль забора примерное. ':'')+'Места опор газовой трубы примерные.';R.shadowMap.needsUpdate=true;draw()};
 /* Камера */
-const oc=new THREE.OrbitControls(cam,R.domElement);oc.maxPolarAngle=1.52;oc.minDistance=6;oc.maxDistance=95;oc.enableDamping=false;
-const views={'Общий':[[-21,17,-30],[-.5,.5,-3]],'От въезда':[[-1.2,1.7,-24],[0,2,0]],'Сверху':[[0,52,-1.99],[0,0,-2]],'Сзади':[[-15,9,31],[0,1,2]],'Внутри':[[-1.2,2.5,-5.5],[.2,3.5,1.3]],'План':[[-2.2,24,-9.5],[0,0,-1.2]]};
-let view=S.view||'Общий';
-const go=n=>{view=n;S.cam=null;const[p,t]=views[n],asp=cam.aspect,k=n=='От въезда'||n=='Внутри'?1:Math.max(1,(n=='Сверху'?.7:.8)/asp);oc.target.set(...t);cam.position.set(...p).sub(oc.target).multiplyScalar(k).add(oc.target);cam.up.set(0,1,0);cam.fov=n=='Внутри'?82:45;cam.updateProjectionMatrix();oc.update();mark();draw()};
+const oc=new THREE.OrbitControls(cam,R.domElement);oc.maxPolarAngle=1.52;oc.minDistance=2.5;oc.maxDistance=95;oc.enableDamping=false;
+const views={'Общий':[[-21,17,-30],[-.5,.5,-3]],'От въезда':[[-1.2,1.7,-24],[0,2,0]],'Сверху':[[0,52,-1.99],[0,0,-2]],'Сзади':[[-15,9,31],[0,1,2]],'Внутри':[[-.05,2.85,-5.1],[.1,1.7,-.6]],'К печи':[[-.1,2.5,2.75],[.1,1.7,-3]],'План':[[-2.2,24,-9.5],[0,0,-1.2]]};
+let view=S.view||'Общий';const IN=n=>n=='Внутри'||n=='К печи';
+const go=n=>{view=n;S.cam=null;amb.intensity=IN(n)?.3:0;const[p,t]=views[n],asp=cam.aspect,k=n=='От въезда'||IN(n)?1:Math.max(1,(n=='Сверху'?.7:.8)/asp);oc.target.set(...t);cam.position.set(...p).sub(oc.target).multiplyScalar(k).add(oc.target);cam.up.set(0,1,0);cam.fov=IN(n)?82:45;cam.updateProjectionMatrix();oc.update();mark();draw()};
 const mark=()=>{for(const b of $('cam').children)b.setAttribute('aria-pressed',b.textContent==view);for(const b of $('tog').children)b.setAttribute('aria-pressed',!!S[b.dataset.k]);[...$('day').children].forEach((b,i)=>b.setAttribute('aria-pressed',i==S.day))};
-const layers=()=>{nets.visible=S.nets;fut.visible=S.future;fen.visible=S.fence;car.position.y=S.fence?Lp:g(2.6,3.6);op.visible=!S.plan&&!S.floor;mw.visible=S.future&&!S.plan&&!S.floor;dims.visible=S.dims;hs.visible=S.heights;fl.visible=S.floor;lay.visible=S.plan;fut.userData.roof.visible=!S.plan;const see=S.floor||S.plan;for(const m of shell){m.transparent=see;m.opacity=see?(S.plan?.1:.22):1;m.depthWrite=!see;m.needsUpdate=true}mark();light()};
+const layers=()=>{$('day').hidden=$('tl').hidden=!S.sun;nets.visible=S.nets;fut.visible=S.future;fen.visible=S.fence;car.position.y=S.fence?Lp:g(2.6,3.6);op.visible=!S.plan&&!S.floor&&!(S.nets&&!S.future);mw.visible=S.future&&!S.plan&&!S.floor;dims.visible=S.dims;hs.visible=S.heights;fl.visible=S.floor;lay.visible=S.plan;fur.visible=S.plan||(S.future&&!S.floor);fur.position.y=S.plan?.1:0;fut.userData.roof.visible=!S.plan;const see=S.floor||S.plan||(S.nets&&!S.future);for(const m of shell){m.transparent=see;m.opacity=see?(S.plan?.1:.22):1;m.depthWrite=!see;m.needsUpdate=true}mark();light()};
 let q=0;const w=new THREE.Vector3(),order=[...labels.filter(o=>o.e.classList.contains('h')),...labels.filter(o=>!o.e.classList.contains('h'))];
 const draw=()=>{if(!q)q=requestAnimationFrame(()=>{q=0;R.render(sc,cam);const cw=v.clientWidth,ch=v.clientHeight,used=[];for(const o of order){const{e,p,on}=o;w.copy(p).project(cam);let ok=on()&&w.z<1&&Math.abs(w.x)<1&&Math.abs(w.y)<1;const x=(w.x+1)/2*cw,y=(1-w.y)/2*ch;if(ok){if(!o.w){e.hidden=false;o.w=e.offsetWidth;o.h=e.offsetHeight}ok=!used.some(u=>Math.abs(u.x-x)<(u.w+o.w)/2&&Math.abs(u.y-y)<(u.h+o.h)/2);if(ok)used.push({x,y,w:o.w,h:o.h})}e.hidden=!ok;if(ok)e.style.transform=`translate(${x}px,${y}px) translate(-50%,-50%)`}})};
 const btn=(id,a)=>$(id).innerHTML=a;
 btn('cam',Object.keys(views).filter(n=>n!='План').map(n=>`<button type="button">${n}</button>`).join(''));
-btn('tog',[['dims','Размеры'],['plan','Планировка'],['heights','Высоты'],['floor','Каркас пола'],['nets','Сети'],['future','Будущий дом'],['fence','Забор и двор']].map(([k,n])=>`<button type="button" data-k="${k}">${n}</button>`).join(''));
+btn('tog',[['dims','Размеры'],['plan','Планировка'],['heights','Высоты'],['floor','Каркас пола'],['nets','Сети'],['future','Будущий дом'],['fence','Забор и двор'],['sun','Солнце']].map(([k,n])=>`<button type="button" data-k="${k}">${n}</button>`).join(''));
 btn('day',days.map(d=>`<button type="button">${d[0]}</button>`).join(''));
-$('cam').onclick=e=>{if(e.target.matches('button')){const n=e.target.textContent;if(n=='Внутри'){S.future=true;S.plan=S.floor=false;layers()}go(n)}};
-$('tog').onclick=e=>{const k=e.target.dataset.k;if(k){S[k]=!S[k];layers();if(k=='plan')go(S.plan?'План':'Общий')}};
+$('cam').onclick=e=>{if(e.target.matches('button')){const n=e.target.textContent;if(IN(n)){S.future=true;S.plan=S.floor=false;layers()}go(n)}};
+$('tog').onclick=e=>{const k=e.target.dataset.k;if(k){S[k]=!S[k];if(S[k]&&k=='plan')S.future=false;if(S[k]&&k=='future'&&S.plan){S.plan=false;layers();go('Общий');return}layers();if(k=='plan')go(S.plan?'План':'Общий')}};
 $('day').onclick=e=>{const i=[...$('day').children].indexOf(e.target);if(i>=0){S.day=i;mark();light()}};
 $('t').value=S.t;$('t').oninput=e=>{S.t=+e.target.value;light()};
 oc.addEventListener('change',draw);

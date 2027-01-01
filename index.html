@@ -83,10 +83,11 @@ nav a[aria-current]{background:var(--sun);color:#15191b}
 .rm text{font-family:Golos,sans-serif;font-weight:700;fill:#15191b;text-anchor:middle;pointer-events:none}.rm.on rect{fill:#b5391f}.rm.on text{fill:#fff}
 #card{position:sticky;top:72px;background:var(--steel);padding:clamp(18px,3vw,32px)}#card h3{font-size:clamp(34px,5vw,52px)}.big{display:flex;flex-wrap:wrap;gap:6px 30px;margin:14px 0}.big div{font:800 38px/1 Sofia,"Arial Narrow",sans-serif}.big small{display:block;font:400 14px/1.4 Golos,sans-serif;color:var(--dim)}#card ul{margin:0;padding-left:20px}
 table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th{text-align:left;font-size:14px;color:var(--dim);font-weight:600}td,th{padding:9px 12px 9px 0;border-bottom:1px solid var(--line);vertical-align:top}td.n,th.n{text-align:right;white-space:nowrap}
+.lg{display:flex;flex-wrap:wrap;gap:6px 22px;margin-top:8px;font-size:15px}.lg i{display:inline-block;width:26px;height:9px;margin-right:8px;vertical-align:middle}
 .tb{margin-top:clamp(32px,5vw,56px)}.tb h3{font-size:34px;margin-bottom:8px}
 @media(max-width:760px){.sz{grid-template-columns:minmax(0,1fr)}#card{position:static}}
 @media(max-width:600px){table{font-size:15px}.stk thead{display:none}.stk tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stk td{display:flow-root;border:0;padding:3px 0 3px 7.6em;text-align:left!important;white-space:normal!important}.stk td::before{content:attr(data-l);float:left;width:7.1em;margin-left:-7.6em;color:var(--dim);font-size:14px}.stk td:empty{display:none}}
-</style><div class="sz"><svg id="plan" viewBox="-4 -5 99 148" role="group" aria-label="План дома"></svg><div id="card" aria-live="polite"></div></div>
+</style><div class="sz"><div class="pw"><svg id="plan" viewBox="-4 -5 99 148" role="group" aria-label="План дома"></svg><p class="lg"><span><i style="background:#58b2ea"></i>стекло: окно или дверь</span><span><i style="background:#e0662f"></i>дверь</span></p></div><div id="card" aria-live="polite"></div></div>
 <div class="tb"><h3>Дом и участок</h3><table id="t-house"></table></div><div class="tb"><h3>Окна и двери</h3><table id="t-win" class="stk"></table></div></div></section>
 <section id="v-works" hidden><div class="w band"><h2>План работ</h2><p style="margin:12px 0 24px" id="w-note"></p>
 <style>
