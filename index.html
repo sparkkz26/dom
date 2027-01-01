@@ -55,13 +55,13 @@ nav a[aria-current]{background:var(--sun);color:#15191b}
 <style>
 .find{display:flex;gap:10px;align-items:center}.find input{flex:1;height:52px;padding:0 16px;font:400 17px Golos,system-ui,sans-serif;color:var(--ink);background:var(--steel);border:2px solid var(--line);border-radius:4px}
 #hits{display:grid;gap:2px;margin-top:10px}#hits a{display:block;padding:10px 14px;background:var(--steel);color:var(--ink);text-decoration:none}#hits b{display:block}#hits span{color:var(--dim);font-size:14px}
-.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(28px,5vw,72px);margin-top:clamp(30px,5vw,56px)}
-.two h2{margin-bottom:14px;font-size:clamp(34px,5vw,46px)}.two ul{margin:0;padding:0;list-style:none}.two li{padding:12px 0;border-top:2px solid var(--line)}
-.two time{display:block;font-weight:700;color:var(--brick);font-size:14px}
-@media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}}
+.two{margin-top:clamp(30px,5vw,56px)}
+.two h2{margin-bottom:14px;font-size:clamp(34px,5vw,46px)}.two ul{margin:0;padding:0;list-style:none}.two li{display:grid;grid-template-columns:190px minmax(0,1fr);gap:20px;padding:12px 0;border-top:2px solid var(--line)}
+.two time{font-weight:700;color:var(--brick);font-size:14px;line-height:1.8}
+@media(max-width:760px){.two li{display:block}.two time{display:block}}
 </style>
 <div class="w band"><div class="find"><input id="q" type="search" placeholder="Найти: бойлер, окно, 110 мм…" aria-label="Поиск по сайту" autocomplete="off"></div><div id="hits" aria-live="polite"></div>
-<div class="two"><div><h2>Что нового</h2><ul id="news"></ul></div><div><h2>Ждёт решения</h2><ul id="open"></ul></div></div></div>
+<div class="two"><h2>Что нового</h2><ul id="news"></ul></div></div>
 </section>
 <section id="v-models" hidden><div class="w band"><h2>3D-модели</h2><p style="margin:12px 0 24px">Крутите пальцем или мышью. Слои и виды включаются кнопками внутри модели.</p>
 <style>
@@ -111,7 +111,7 @@ table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th{t
 {const D=window.SITE,$=i=>document.getElementById(i),E=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';'),V=['home','models','drawings','sizes','works','cost','cables','choices','photos'];
 $('status').textContent=D.status;$('upd').textContent='Обновлено '+D.updated+'.';
 $('stack').innerHTML=D.boxes.map(b=>`<a class="box rib ${b.k?'k':''}" href="#${b.h}" style="--c:${b.c}"><b>${E(b.t)}</b><span>${E(b.s)}</span></a>`).join('');
-$('news').innerHTML=D.news.map(n=>`<li><time>${E(n[0])}</time>${E(n[1])}</li>`).join('');$('open').innerHTML=D.open.map(n=>`<li>${E(n)}</li>`).join('');
+$('news').innerHTML=D.news.map(n=>`<li><time>${E(n[0])}</time>${E(n[1])}</li>`).join('');
 $('mods').innerHTML=D.models.map((m,i)=>`<article class="mod"><button data-m="${i}" aria-label="Открыть: ${E(m.t)}"><img src="${m.p}" alt="${E(m.t)}"></button><div><h3>${E(m.t)}</h3><p>${E(m.d)}</p><button class="go" data-m="${i}">Открыть модель</button></div></article>`).join('');
 let g='Все',list=D.drawings,cur=0;const draw=()=>{list=D.drawings.filter(d=>g=='Все'||d.g==g);$('chips').innerHTML=['Все',...new Set(D.drawings.map(d=>d.g))].map(x=>`<button aria-pressed="${x==g}" data-g="${E(x)}">${E(x)}</button>`).join('');$('gr').innerHTML=list.map((d,i)=>`<button data-i="${i}"><img loading="lazy" src="${d.s}" alt=""><b>${E(d.t)}</b><span>${E(d.d)}</span></button>`).join('')};draw();
 const R=D.rooms,pl=()=>{const P=$('plan'),b=(x,y,w,h,f)=>`<rect x="${x*10}" y="${y*10}" width="${w*10}" height="${h*10}" fill="${f}"/>`;
