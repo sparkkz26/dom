@@ -108,7 +108,7 @@ line([[15.14,1.82],[6.1,6.55],[6.1,7.1]],'#1769c2');line([[15.14,1.82],[15.35,18
 line([[x2+.1,17.5],[7.9,17.5],[7.9,7],[6.0,3.08]],'#7a4a21');line([[10.8,.45],[5.55,6.85],[5.55,7.1]],'#c2185b');line([[10.8,.45],[12,6.85],[12,7.1]],'#c2185b');
 /* Потом: фермы 10 м, крыша, середина, забор, ворота */
 const fut=new THREE.Group();sc.add(fut);
-{const top=B+H,mid=(x0+x3)/2,rise=3.44,st=M('#c99a5c'),zs=[...Array(12).keys()].map(i=>y0+i*1.1+.025);zs.push(y0+13.675);const noTie=[0,1,4,6];
+{const top=B+H,mid=(x0+x3)/2,rise=3.44,st=M('#c99a5c'),zs=[...Array(13).keys()].map(i=>y0+i*1.1+.025);zs.push(y0+13.675);const noTie=[0,1,4,6];
  // балка сечением t x h в плоскости фермы; k поперёк от конька, h от верха контейнеров
  const bm=(y,k1,h1,k2,h2,w=.14,t=.05)=>{const e=box(Math.hypot(k2-k1,h2-h1),w,t,st,P(mid+(k1+k2)/2,y,top+(h1+h2)/2),fut);e.rotation.z=Math.atan2(h2-h1,k2-k1)};
  const sl=k=>rise-(rise-.14)*Math.abs(k)/5;
@@ -270,7 +270,7 @@ const light=()=>{const{a,z}=solar(days[S.day][1],S.t),k=z-44*rad,d=new THREE.Vec
  sun.position.copy(d).multiplyScalar(70);sun.intensity=up?.6+.3*low:0;sun.color.set('#ffb469').lerp(new THREE.Color('#fffaf0'),low);hem.intensity=up?.85+.1*low:.42;
  const sky=up?new THREE.Color('#f0c795').lerp(new THREE.Color('#9fc4e4'),Math.min(1,low*1.4)):new THREE.Color('#33455f');sc.background=sky;sc.fog.color.copy(sky);disc.visible=up;disc.position.copy(d).multiplyScalar(560);
  const mi=Math.round(S.t*60),hh=Math.floor(mi/60),mm=String(mi%60).padStart(2,'0');$('clock').textContent=hh+':'+mm;$('t').setAttribute('aria-valuetext',hh+':'+mm);
- $('note').textContent=(!S.sun?'':up?`Солнце: ${dirs[Math.round(z/rad/45)%8]}, высота ${Math.round(a/rad)}°. `:'Солнце за горизонтом. ')+(S.future?'13 ферм с шагом 1,1 м, скат 6 м, ширина крыши 10 м. ':'')+(S.fence?'Место ворот и калитки вдоль забора примерное. ':'')+'Места опор газовой трубы примерные.';R.shadowMap.needsUpdate=true;draw()};
+ $('note').textContent=(!S.sun?'':up?`Солнце: ${dirs[Math.round(z/rad/45)%8]}, высота ${Math.round(a/rad)}°. `:'Солнце за горизонтом. ')+(S.future?'14 ферм, скат 6 м, ширина крыши 10 м. ':'')+(S.fence?'Место ворот и калитки вдоль забора примерное. ':'')+'Места опор газовой трубы примерные.';R.shadowMap.needsUpdate=true;draw()};
 /* Камера */
 const oc=new THREE.OrbitControls(cam,R.domElement);oc.maxPolarAngle=1.52;oc.minDistance=2.5;oc.maxDistance=95;oc.enableDamping=false;
 const views={'Общий':[[-21,17,-30],[-.5,.5,-3]],'От въезда':[[-1.2,1.7,-24],[0,2,0]],'Сверху':[[0,52,-1.99],[0,0,-2]],'Сзади':[[-15,9,31],[0,1,2]],'Внутри':[[-.05,2.85,-5.1],[.1,1.7,-.6]],'К печи':[[-.1,2.5,2.75],[.1,1.7,-3]],'План':[[-2.2,24,-9.5],[0,0,-1.2]]};
